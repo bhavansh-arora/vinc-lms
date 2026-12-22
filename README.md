@@ -223,6 +223,19 @@ login and sign-up screens, but works in the background: log in on the normal
 login screen with User ID `admin` and password `Qwerty@21`, then change the
 password on the profile page. Admin accounts cannot be created through sign-up.
 
+**Sales demo.** Log in with User ID `sales` and password `Sales@Vinc` to show the whole
+portal without separate logins. Tabs across the top open a sample school as the School,
+Teacher, Student (Grade 6, 7 or 8) and Parent, plus Curriculum & labs, Assessments and
+Certificates. The sample school is made in the browser (`assets/js/app/demo-data.js`), so this
+login never sees real schools' data; labs and quizzes can be played, but nothing is saved and
+the server refuses every change from it, including its password. Several people can use it at
+once. To use another password, set `DEMO_PASSWORD` in `.env` on the server.
+
+**Certificates.** A student earns one for each project when every activity is done and all five
+parts are marked, and one for the year when all projects are complete. They appear by
+themselves on the student's Certificates page, the parent's Scores page and the student's page
+in the teacher and school portals, and print on one A4 page or save as PDF.
+
 Setting up a school, in order:
 1. **School ID**: the admin makes one on the **School IDs** page (optionally noting who it
    is for) and sends it to the school, as the ID or as a sign-up link that fills it in.

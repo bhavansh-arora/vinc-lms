@@ -1,6 +1,6 @@
 // Profile page for every role: details, User ID, password, and the codes that link accounts
 // (a student's family code, a school's teacher joining code, a parent's linked children).
-import { save, school, section, childrenOf, parentsOf, sectionsOf, updateProfile, changePassword, linkChildByCode, newFamilyCode, checkLogin, normLogin, log, syncNow, isRemote } from '../store.js';
+import { save, school, section, childrenOf, parentsOf, sectionsOf, updateProfile, changePassword, linkChildByCode, newFamilyCode, checkLogin, normLogin, log, syncNow, isRemote, isDemo } from '../store.js';
 import { $, $$, esc, icon, toast, fmtDate, timeAgo, bindCopy } from '../ui.js';
 import { bindFields, setErr, shake, busy, strength } from '../auth.js';
 import { codeCard, bindCodeCards } from './shared.js';
@@ -69,7 +69,7 @@ export function render(ctx) {
           <div class="form-actions"><button class="btn btn-brand btn-go" type="submit"><span class="btn-label">${t('Save details')}</span><span class="spinner" aria-hidden="true"></span><span class="tick" aria-hidden="true">${icon('check')}</span></button></div>
         </form>
       </section>
-      <section class="card ${me.pwTemp ? 'attention' : ''}" id="pw-card">
+      ${isDemo() ? '' : `<section class="card ${me.pwTemp ? 'attention' : ''}" id="pw-card">
         <h2 class="h-card">${icon('lock')} ${t('Password')}</h2>
         <form id="pf-pw" class="form-grid" novalidate>
           ${pw('current', me.pwTemp ? t('Temporary password') : t('Current password'), 'current-password')}
@@ -77,7 +77,7 @@ export function render(ctx) {
           <input type="text" name="username" value="${esc(me.login)}" autocomplete="username" hidden>
           <div class="form-actions"><button class="btn btn-brand btn-go" type="submit"><span class="btn-label">${t('Change password')}</span><span class="spinner" aria-hidden="true"></span><span class="tick" aria-hidden="true">${icon('check')}</span></button></div>
         </form>
-      </section>
+      </section>`}
       ${roleCard(me, sch)}
     </div>`,
     mount(el) {
@@ -112,7 +112,9 @@ export function render(ctx) {
         ctx.rerender();
       });
 
+      bindRoleCard(el, ctx, me, sch);
       const pf = $('#pf-pw', el);
+      if (!pf) return; // the demo has no password form
       bindFields(pf);
       pf.addEventListener('submit', async e => {
         e.preventDefault();
@@ -127,8 +129,6 @@ export function render(ctx) {
         ctx.rerender();
       });
       if (me.pwTemp) setTimeout(() => { $('#pw-card', el)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); pf.current.focus({ preventScroll: true }); }, 500);
-
-      bindRoleCard(el, ctx, me, sch);
     },
   };
 }

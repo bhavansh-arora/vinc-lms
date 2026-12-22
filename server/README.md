@@ -29,6 +29,7 @@ Needs Node.js 20 or newer. Tables are created on first start.
 | `HOST` | `127.0.0.1` | Address to listen on (`0.0.0.0` inside a Docker network) |
 | `SITE_DIR` | the repo root | Folder with `index.html`, `app.html` and `assets/` |
 | `ADMIN_PASSWORD` | `Qwerty@21` | Password for the `admin` login, used only when the database is first created |
+| `DEMO_PASSWORD` | `Sales@Vinc` | Password for the shared `sales` demo login (set again on every start) |
 | `TRUST_PROXY` | `1` | Read the client IP from `X-Forwarded-For` (for rate limits) |
 | `BACKUP_DIR` | `./backups` | Where backups are written |
 | `BACKUP_KEEP_HOURS` | `48` | Keep every backup this many hours old or newer |

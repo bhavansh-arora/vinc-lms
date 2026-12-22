@@ -1,6 +1,6 @@
 // VINC Lab LMS: hash router, app shell and page transitions.
 import { t, langButton } from '../i18n.js';
-import { boot, session, user, school, canPersist, onSync, pull, takeRecovered, isRemote, refresh, loadPublic, logOut, backToAdmin } from './store.js';
+import { boot, session, user, school, canPersist, onSync, pull, takeRecovered, isRemote, refresh, loadPublic, logOut, backToAdmin, isDemo, resetDemo, demoMessage } from './store.js';
 import { $, $$, esc, icon, toast, countUp, REDUCED } from './ui.js';
 import { renderAuth } from './auth.js';
 import * as Student from './views/student.js';
@@ -9,13 +9,15 @@ import * as School from './views/school.js';
 import * as Admin from './views/admin.js';
 import * as Teacher from './views/teacher.js';
 import * as Profile from './views/profile.js';
+import * as Demo from './views/demo.js';
+import { DEMO_PEOPLE } from './demo-data.js';
 
 await boot();
 
-const ROLE_LABEL = { student: t('Student'), parent: t('Parent'), teacher: t('Teacher'), school: t('School'), admin: t('Admin') };
+const ROLE_LABEL = { student: t('Student'), parent: t('Parent'), teacher: t('Teacher'), school: t('School'), admin: t('Admin'), demo: t('Demo') };
 // Titles the app gives people by default are shown in the page's language; typed titles as they are.
 const roleTitle = x => (x === 'Kaushal Bodh teacher' || x === 'Kaushal Bodh coordinator' ? t(x) : x);
-const VIEWS = { student: Student, parent: Parent, teacher: Teacher, school: School, admin: Admin };
+const VIEWS = { student: Student, parent: Parent, teacher: Teacher, school: School, admin: Admin, demo: Demo };
 const root = $('#app');
 
 // Light or dark always follows the device setting; drop any old manual override.
@@ -53,6 +55,33 @@ document.addEventListener('visibilitychange', () => {
 const withPublic = fn => (isRemote() ? loadPublic().then(fn) : fn());
 { const n = takeRecovered(); if (n) setTimeout(() => toast(t(n === 1 ? 'Carried over {n} account saved by an older version of VINC Lab.' : 'Carried over {n} accounts saved by an older version of VINC Lab.', { n }), 'ok', 5000), 900); }
 
+/* ---------- Demo (the shared "sales" login) ----------
+   The first part of the address picks whose dashboard is open: #/school, #/teacher, #/student and
+   #/parent show the sample school's people, #/demo the demo's own pages. The store stops anything
+   that would change data by throwing { demo: true }, which is turned into a friendly note here. */
+let demoGrade = 6, demoHead = null;
+function demoUser(head, rest) {
+  if (head !== demoHead) { demoHead = head; resetDemo(); }
+  if (!DEMO_PEOPLE[head]) return null;
+  if (head !== 'student') return user(DEMO_PEOPLE[head]);
+  const g = /^g([678])p\d+$/.exec(rest[0] === 'p' ? rest[1] : ''); // a lesson opened from the curriculum
+  if (g) demoGrade = +g[1];
+  return user(DEMO_PEOPLE.student[demoGrade]);
+}
+function demoStop(e, err) {
+  if (!err?.demo) return;
+  e.preventDefault();
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  toast(demoMessage(), 'warn', 4500);
+  rerender();
+}
+addEventListener('error', e => demoStop(e, e.error));
+addEventListener('unhandledrejection', e => demoStop(e, e.reason));
+root.addEventListener('click', e => {
+  const b = e.target.closest('[data-demo-grade]');
+  if (b) { demoGrade = +b.dataset.demoGrade; resetDemo(); go('/student'); }
+});
+
 /* ---------- Session ---------- */
 function currentUser() { const s = session.get(); return s ? user(s.userId) : null; }
 export function go(path) { if (location.hash === `#${path}`) route(); else location.hash = path; }
@@ -86,10 +115,11 @@ function route() {
   }
   // Old link from the landing page's branding preview: register the school instead.
   if (head === 'brand-demo') { go('/signup/school'); return; }
-  const me = currentUser();
+  let me = currentUser();
+  if (me && isDemo()) me = demoUser(head, rest) || me;
   if (!me) {
     shellKey = null; lastHash = null;
-    if (head) returnTo = `/${parts.join('/')}`;
+    if (head && head !== 'demo') returnTo = `/${parts.join('/')}`;
     withPublic(() => renderAuth(root, { tab: 'login', onEnter: enter }));
     document.title = `${t('Log in')} · VINC Lab`;
     return;
@@ -117,14 +147,14 @@ function renderShell(me, rest) {
   try { page = View.render(ctx); } catch (e) { console.error(e); page = { title: t('Something went wrong'), html: `<div class="empty"><p>${t('That page could not be shown.')}</p><a class="btn btn-primary" href="#/${me.role}">${t('Go to the dashboard')}</a></div>` }; }
   const nav = VIEWS[me.role].nav(ctx);
   const active = isProfile ? 'profile' : (page.nav ?? rest[0] ?? '');
-  const key = [me.id, me.name, me.login, me.title, sch?.id, sch?.color, sch?.studio, sch?.name, sch?.initials, s?.by || '', canPersist(), nav.map(n => n.path + n.label).join(',')].join('|');
+  const key = [me.id, me.name, me.login, me.title, sch?.id, sch?.color, sch?.studio, sch?.name, sch?.initials, s?.by || '', isDemo() ? `${me.role === 'demo' ? rest[0] || '' : ''}${demoGrade}` : '', canPersist(), nav.map(n => n.path + n.label).join(',')].join('|');
   const entering = location.hash !== lastHash;
   lastHash = location.hash;
   const old = $('#view');
   const snap = entering || !old ? null : snapshot(old);
   const focusPath = entering || !old ? null : pathTo(document.activeElement, old);
 
-  if (key !== shellKey || !old) { buildShell(me, sch, nav, s); shellKey = key; }
+  if (key !== shellKey || !old) { buildShell(me, sch, nav, s, rest); shellKey = key; }
   document.title = `${page.title} · ${sch ? sch.studio : 'VINC Lab'}`;
   if (sch) document.documentElement.style.setProperty('--brand', sch.color); else document.documentElement.style.removeProperty('--brand');
 
@@ -153,10 +183,12 @@ function renderShell(me, rest) {
 
 function rerender() { const y = scrollY; route(); scrollTo(0, y); }
 
-function buildShell(me, sch, nav, s) {
+function buildShell(me, sch, nav, s, rest) {
   const first = !$('#view');
   root.className = `app role-${me.role}${first ? ' shell-in' : ''}`;
   const href = n => `#/${me.role}${n.path ? '/' + n.path : ''}`;
+  // The shared login itself has no profile, so its name is not a link to one.
+  const own = me.role === 'demo' ? 'span' : 'a', toProfile = own === 'a' ? `href="#/${me.role}/profile" data-path="profile"` : '';
   root.innerHTML = `
     <aside class="side" aria-label="${t('Sidebar')}">
       <a class="side-brand" href="#/${me.role}">
@@ -168,18 +200,19 @@ function buildShell(me, sch, nav, s) {
         ${nav.map(n => `<a href="${href(n)}" data-path="${n.path}">${icon(n.icon)}<span>${esc(n.label)}</span></a>`).join('')}
       </nav>
       <div class="side-foot">
-        <a class="me" href="#/${me.role}/profile" data-path="profile"><span class="avatar">${esc(initialsOf(me.name))}</span><span><b>${esc(me.name)}</b><small>${esc(me.login ? `@${me.login}` : roleTitle(me.title) || ROLE_LABEL[me.role])}</small></span>${icon('settings', 'me-ic')}</a>
+        <${own} class="me" ${toProfile}><span class="avatar">${esc(initialsOf(me.name))}</span><span><b>${esc(me.name)}</b><small>${esc(me.login ? `@${me.login}` : roleTitle(me.title) || ROLE_LABEL[me.role])}</small></span>${own === 'a' ? icon('settings', 'me-ic') : ''}</${own}>
         ${sch ? `<small class="powered">${t('Powered by <b>VINC Lab</b>')}</small>` : ''}
       </div>
     </aside>
     <div class="main">
+      ${isDemo() ? Demo.demoBar(me.role, rest[0], demoGrade) : ''}
       <header class="top">
         <button class="icon-btn only-m" id="nav-open" aria-label="${t('Open menu')}" aria-expanded="false">${icon('menu')}</button>
         <h1 class="top-title" id="top-title"></h1>
         <div class="top-tools">
           ${s?.by ? `<button class="btn btn-sm btn-ghost" id="back-admin">${icon('arrow', 'flip')} <span>${t('Back to admin')}</span></button>` : ''}
           ${langButton('sm')}
-          <a class="me-btn" href="#/${me.role}/profile" data-path="profile" aria-label="${t('Your profile: {name}', { name: esc(me.name) })}"><span class="avatar">${esc(initialsOf(me.name))}</span><span class="me-name">${esc(me.name.split(' ')[0])}</span></a>
+          ${own === 'a' ? `<a class="me-btn" ${toProfile} aria-label="${t('Your profile: {name}', { name: esc(me.name) })}"><span class="avatar">${esc(initialsOf(me.name))}</span><span class="me-name">${esc(me.name.split(' ')[0])}</span></a>` : ''}
           <button class="icon-btn" id="logout" aria-label="${t('Log out')}" title="${t('Log out')}">${icon('logout')}</button>
         </div>
       </header>
@@ -198,6 +231,7 @@ function buildShell(me, sch, nav, s) {
   $$('.side-nav a, .me', root).forEach(a => a.addEventListener('click', () => toggleNav(false)));
   if (first) setTimeout(() => root.classList.remove('shell-in'), 900);
   pillReady = false;
+  const on = $('.demo-tabs a.on'); if (on) { const box = on.parentElement; box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2; }
 }
 
 // Mobile drawer: the menu button opens it; the backdrop, Escape or choosing a page closes it.

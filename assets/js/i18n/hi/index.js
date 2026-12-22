@@ -7,9 +7,10 @@ import student, { patterns as pStudent } from './student.js';
 import staff, { patterns as pStaff } from './staff.js';
 import lab, { patterns as pLab } from './lab.js';
 import labTypes, { patterns as pLabTypes } from './lab-types.js';
+import demo from './demo.js';
 import titles from './data.js';
 
 export { titles };
 
-export const strings = Object.assign({}, titles, landing, app, student, staff, lab, labTypes);
+export const strings = Object.assign({}, titles, demo, landing, app, student, staff, lab, labTypes);
 export const patterns = [...(pApp || []), ...(pStaff || []), ...(pStudent || []), ...(pLanding || []), ...(pLab || []), ...(pLabTypes || [])];

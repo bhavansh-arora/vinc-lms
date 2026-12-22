@@ -4,6 +4,7 @@ import { db, save, school, section, progress, projectsFor, lastActive, log, user
 import { passwordModal, deleteModal, addPersonModal } from './accounts.js';
 import { projectScore, yearSummary, band } from '../scoring.js';
 import { $, $$, esc, icon, art, ring, bar, timeAgo, toast, modal, credsHtml, bindCopy, PART_COLOR, FORM_COLOR } from '../ui.js';
+import { certsSection, bindCerts } from './certificates.js';
 import { t } from '../../i18n.js';
 
 export const secLabel = s => s ? t('Grade {g} · {name}', { g: s.grade, name: s.name }) : '';
@@ -157,6 +158,7 @@ export function studentDetail(ctx, s, back) {
       <p class="muted small">${t('Virtual labs: {n} of {total} played · {stars} ★', { n: Object.keys(progress(s.id, pid)?.labs || {}).length, total: p.activities.length, stars: Object.values(progress(s.id, pid)?.labs || {}).reduce((n, l) => n + l.stars, 0) })}</p>
       <div class="total-row"><span>${sc.complete ? t('Score ') : t('Score so far')}</span><b>${sc.score == null ? '—' : `${sc.score}%`}</b><span class="chip">${band(sc.score)}</span></div>
       <button class="btn btn-brand btn-sm" data-markp="${pid}">${t('Mark this project')}</button></section>`; }).join('')}</div>
+    ${certsSection(s)}
     <section class="card logins-card"><h2 class="h-card">${icon('key')} ${t('Logins')}</h2>
       <ul class="login-list">
         <li><span class="avatar">${icon('star')}</span><span><b>${esc(s.name)}</b><small class="muted">${t('Student')} · <span class="mono">@${esc(s.login)}</span> · ${t('family code')} <span class="mono">${esc(s.familyCode || '')}</span></small></span><button class="btn btn-sm btn-ghost" data-reset="${s.id}">${icon('key')} ${t('Password')}</button></li>
@@ -166,6 +168,7 @@ export function studentDetail(ctx, s, back) {
       ${manage ? `<div class="manage-row"><button class="btn btn-sm btn-ghost" id="add-par">${icon('plus')} ${t('Add a parent')}</button><button class="btn btn-sm btn-ghost danger" data-del="${s.id}">${icon('trash')} ${t('Delete student')}</button></div>` : ''}
     </section>`,
     mount(el) {
+      bindCerts(el);
       $$('[data-markp]', el).forEach(b => b.addEventListener('click', () => markModal(ctx, s, b.dataset.markp)));
       $$('[data-reset]', el).forEach(b => b.addEventListener('click', () => passwordModal(ctx, user(b.dataset.reset))));
       $$('[data-del]', el).forEach(b => b.addEventListener('click', () => deleteModal(ctx, user(b.dataset.del), () => { if (!user(s.id)) ctx.go(back.href.slice(1)); else ctx.rerender(); })));

@@ -60,7 +60,11 @@ export async function checkPassword(u, pw) {
 }
 
 /* ---------- The service ---------- */
-export function createLogic(db, { adminPassword = 'Qwerty@21' } = {}) {
+// The sales demo login. It opens a sample school that lives only in the browser
+// (assets/js/app/demo-data.js): it never receives real schools' data and cannot save anything.
+const DEMO_ID = 'u_sales', DEMO_LOGIN = 'sales';
+
+export function createLogic(db, { adminPassword = 'Qwerty@21', demoPassword = 'Sales@Vinc' } = {}) {
   const { mem } = db;
   const users = () => [...mem.users.values()];
   const school = id => mem.schools.get(id) || null;
@@ -71,7 +75,7 @@ export function createLogic(db, { adminPassword = 'Qwerty@21' } = {}) {
 
   const loginTaken = (login, exceptId) => {
     const k = normLogin(login);
-    return !k || k === 'admin' && !(exceptId && user(exceptId)?.role === 'admin') || users().some(u => u.id !== exceptId && (u.login === k || (u.email && u.email.toLowerCase() === k)));
+    return !k || k === 'admin' && !(exceptId && user(exceptId)?.role === 'admin') || k === DEMO_LOGIN && exceptId !== DEMO_ID || users().some(u => u.id !== exceptId && (u.login === k || (u.email && u.email.toLowerCase() === k)));
   };
   const makeLogin = name => {
     const parts = String(name || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(Boolean);
@@ -123,6 +127,16 @@ export function createLogic(db, { adminPassword = 'Qwerty@21' } = {}) {
     await db.commit();
   }
 
+  // The shared demo login always exists, with the password from the settings.
+  async function ensureDemo() {
+    const other = users().find(u => u.id !== DEMO_ID && u.login === DEMO_LOGIN);
+    if (other) { console.error(`The sales demo login was not set up: the User ID "${DEMO_LOGIN}" belongs to ${other.name}. Change that User ID and restart.`); return; }
+    const cur = user(DEMO_ID);
+    if (cur && await checkPassword(cur, demoPassword)) return;
+    db.saveUser({ id: DEMO_ID, role: 'demo', name: 'Sales', title: 'VINC Lab demo', login: DEMO_LOGIN, createdAt: cur?.createdAt || Date.now(), ...(await hashPassword(demoPassword)) });
+    await db.commit();
+  }
+
   /* ----- Sessions ----- */
   function startSession(u, by = null) {
     const token = newToken();
@@ -161,10 +175,11 @@ export function createLogic(db, { adminPassword = 'Qwerty@21' } = {}) {
     const out = { version: 4, server: true, createdAt: +db.meta.get('createdAt') || 0, schools: [], users: [], progress: {}, log: [] };
     const addUser = (u, how) => { if (u && !out.users.some(x => x.id === u.id)) out.users.push(how === 'full' ? full(u) : minimal(u)); };
     const addProgress = id => { const p = mem.progress.get(id); if (p) out.progress[id] = clone(p); };
+    if (me.role === 'demo') { out.users.push(full(me)); return out; } // nothing about real schools
     if (me.role === 'admin') {
       out.schools = [...mem.schools.values()].map(s => schoolFor(s, 'school'));
       out.schoolIds = clone(schoolIds());
-      for (const u of users()) addUser(u, 'full');
+      for (const u of users()) if (u.role !== 'demo') addUser(u, 'full');
       for (const [id, p] of mem.progress) out.progress[id] = clone(p);
       out.log = mem.log.slice(0, 250);
       return out;
@@ -204,7 +219,7 @@ export function createLogic(db, { adminPassword = 'Qwerty@21' } = {}) {
 
   /* ----- Who may change whom ----- */
   const manages = (me, t) => {
-    if (!t || t.role === 'admin' || t.id === me.id) return false;
+    if (!t || t.role === 'admin' || t.role === 'demo' || t.id === me.id) return false;
     if (me.role === 'admin') return true;
     if (me.role === 'school') return t.schoolId === me.schoolId && ['teacher', 'student', 'parent'].includes(t.role);
     return false;
@@ -299,6 +314,7 @@ export function createLogic(db, { adminPassword = 'Qwerty@21' } = {}) {
   /* ----- Applying a batch of changes from a browser ----- */
   async function applyChanges(actor, ch) {
     const me = actor.u;
+    if (me.role === 'demo') return [{ kind: 'demo', message: 'This is a demo account. Nothing can be changed.' }];
     const errors = [];
     const touchedSchools = new Set();
     const changedTeachers = [];
@@ -560,6 +576,7 @@ export function createLogic(db, { adminPassword = 'Qwerty@21' } = {}) {
     return u;
   }
   async function changeOwnPassword(me, current, next) {
+    if (me.role === 'demo') fail('current', 'This is a demo account. Its password cannot be changed.', 403);
     if (!(await checkPassword(me, current))) fail('current', 'Your current password is not right.');
     if (typeof next !== 'string' || next.length < 8) fail('next', 'Use at least 8 characters.');
     Object.assign(me, await hashPassword(next)); delete me.pwTemp; db.saveUser(me);
@@ -624,8 +641,9 @@ export function createLogic(db, { adminPassword = 'Qwerty@21' } = {}) {
     db.meta.set('schoolIds', '[]');
     db.meta.set('createdAt', Date.now());
     await ensureAdmin();
+    await ensureDemo();
     return user('u_admin');
   }
 
-  return { ensureAdmin, migrate, startSession, actorFrom, snapshot, applyChanges, signUp, publicSchools, familyLookup, loginTaken, login, changeOwnPassword, linkChild, manageSchoolIds, resetAll, user, manages, ROLES };
+  return { ensureAdmin, ensureDemo, migrate, startSession, actorFrom, snapshot, applyChanges, signUp, publicSchools, familyLookup, loginTaken, login, changeOwnPassword, linkChild, manageSchoolIds, resetAll, user, manages, ROLES };
 }

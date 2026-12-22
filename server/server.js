@@ -17,8 +17,9 @@ const TRUST_PROXY = process.env.TRUST_PROXY !== '0';
 const VERSION = '1';
 
 const db = await openDb(process.env.DATABASE_URL);
-const logic = createLogic(db, { adminPassword: process.env.ADMIN_PASSWORD || 'Qwerty@21' });
+const logic = createLogic(db, { adminPassword: process.env.ADMIN_PASSWORD || 'Qwerty@21', demoPassword: process.env.DEMO_PASSWORD || 'Sales@Vinc' });
 await logic.ensureAdmin();
+await logic.ensureDemo();
 await logic.migrate();
 db.session.prune(60 * 86400000);
 setInterval(() => { db.session.prune(60 * 86400000); db.trimLog(); }, 6 * 3600000).unref();
@@ -136,7 +137,7 @@ async function api(req, res, path, url) {
     if (actor.u.role !== 'admin') return err(res, 403, 'Only the admin can do this.');
     const b = await body();
     const t = logic.user(b.userId);
-    if (!t || t.role === 'admin') return err(res, 404, 'That account was not found.');
+    if (!t || t.role === 'admin' || t.role === 'demo') return err(res, 404, 'That account was not found.');
     return send(res, 200, { token: logic.startSession(t, actor.u.id), me: t.id });
   }
   if (path === '/api/admin/school-ids' && method === 'POST') {

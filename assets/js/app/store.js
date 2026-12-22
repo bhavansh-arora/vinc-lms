@@ -59,6 +59,7 @@ function readStored() {
 }
 
 export function save() {
+  if (DEMO) { resetDemo(); throw Object.assign(new Error(demoMessage()), { demo: true }); }
   if (REMOTE) return scheduleSync();
   const cur = readStored();
   if (cur && baseRaw && cur.raw !== baseRaw) {
@@ -73,6 +74,7 @@ export function save() {
 
 // Bring this tab up to date with what another tab saved. Returns true if anything changed.
 export function pull() {
+  if (DEMO) return false;
   if (REMOTE) return false;
   const cur = readStored();
   if (!cur) return false; // another tab is mid-way through deleting all data: wait for its next save
@@ -113,6 +115,28 @@ function merge3(mine, theirs, base) {
 }
 
 // Tell the app when another tab changed the data.
+/* ---------- Demo mode (the shared "sales" login) ----------
+   The sales login opens a sample school made in the browser. Nothing is ever saved: save() puts
+   the sample data back and stops the action, whatever it was. saveWork() is for things a visitor
+   may play with (quizzes, labs, ticking steps): they show on screen until resetDemo(), which
+   main.js calls when the visitor moves to another tab of the demo. */
+export const DEMO_ID = 'u_sales';
+const DEMO_LOGIN = 'sales';
+// Without a server (static hosting) the password is checked here, as for the admin.
+const DEMO_HASH = 'ebf5dc87a0ecdfeeaefa3fbfe51047a00f9e1078a82cf0f21d8ec3b851bf0838';
+const localDemoUser = () => ({ id: DEMO_ID, role: 'demo', name: 'Sales', title: 'VINC Lab demo', login: DEMO_LOGIN, createdAt: Date.now() });
+let DEMO = null; // the sample data as first made
+export const isDemo = () => !!DEMO;
+async function enterDemo(me) {
+  const { buildDemo } = await import('./demo-data.js');
+  DB = { version: VERSION, createdAt: 1, log: [], progress: {}, schools: [], ...buildDemo() };
+  DB.users.push(me);
+  DEMO = clone(DB);
+}
+export function resetDemo() { if (DEMO) patch(DB, clone(DEMO)); }
+export const saveWork = () => (DEMO ? true : save());
+export const demoMessage = () => t('This is a demo account. You can open and try everything, but nothing is changed or saved.');
+
 const listeners = new Set();
 export const onSync = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 const notify = what => listeners.forEach(fn => { try { fn(what); } catch { /* ignore */ } });
@@ -158,7 +182,7 @@ export async function boot() {
     const r = await fetch('api/health', { cache: 'no-store' });
     REMOTE = r.ok && (await r.json()).ok === true;
   } catch { REMOTE = false; }
-  if (!REMOTE) { load(); return; }
+  if (!REMOTE) { load(); if (session.get()?.userId === DEMO_ID) await enterDemo(localDemoUser()); return; }
   adopt(emptyRemote());
   const s = session.get();
   if (!s?.token) return;
@@ -166,6 +190,7 @@ export async function boot() {
     const j = await http('me');
     adopt(j.data);
     session.set({ ...s, userId: j.me, by: j.by || s.by || null });
+    if (j.me === DEMO_ID) await enterDemo(user(DEMO_ID));
   } catch (e) {
     if (e.status === 401) session.clear();
     else if (e.offline) offline = true;
@@ -235,7 +260,7 @@ function scheduleSync() {
 }
 // Save now. Resolves with { ok, errors } once the server has the changes.
 export function syncNow() {
-  if (!REMOTE) return Promise.resolve({ ok: true, errors: [] });
+  if (!REMOTE || DEMO) return Promise.resolve({ ok: true, errors: [] });
   const p = new Promise(r => waiters.push(r));
   clearTimeout(timer); timer = null;
   if (!inflight) runSync();
@@ -275,7 +300,7 @@ function runSync() {
 
 // Fetch what others changed (a teacher's marks, a new student...). Skips while a save is pending.
 export async function refresh(force = false) {
-  if (!REMOTE || !session.get()?.token || inflight || timer) return false;
+  if (!REMOTE || DEMO || !session.get()?.token || inflight || timer) return false;
   if (!force && Date.now() - lastPull < 15000) return false;
   lastPull = Date.now();
   try {
@@ -295,6 +320,12 @@ export async function loadPublic() {
 
 /* ---------- Account actions that work in both modes ---------- */
 export async function logIn(id, pw) {
+  if (!REMOTE && normLogin(id) === DEMO_LOGIN && sha256(`vinclab-demo|${pw}`) === DEMO_HASH) {
+    const me = localDemoUser();
+    session.set({ userId: me.id, at: Date.now() });
+    await enterDemo(me);
+    return { user: me };
+  }
   if (!REMOTE) { const r = authenticate(id, pw); if (r.user) session.set({ userId: r.user.id, at: Date.now() }); return r; }
   if (!normLogin(id)) return { error: t('Enter your User ID.'), field: 'uid' };
   if (!pw) return { error: t('Enter your password.'), field: 'pw' };
@@ -302,6 +333,7 @@ export async function logIn(id, pw) {
     const j = await http('login', { method: 'POST', body: { login: id, password: pw } });
     session.set({ userId: j.me, token: j.token, at: Date.now() });
     adopt(j.data);
+    if (j.me === DEMO_ID) await enterDemo(user(DEMO_ID));
     return { user: user(j.me) };
   } catch (e) { return { error: e.message, field: e.field || 'pw' }; }
 }
@@ -313,10 +345,12 @@ export async function register(role, fields) {
   return user(j.me);
 }
 export async function logOut() {
+  if (DEMO) { DEMO = null; DB = null; if (REMOTE) adopt(emptyRemote()); else load(); }
   if (REMOTE) { await syncNow(); try { await http('logout', { method: 'POST' }); } catch { /* ignore */ } adopt(emptyRemote()); publicAt = 0; }
   session.clear();
 }
 export async function changePassword(me, current, next) {
+  if (DEMO) save();
   if (!REMOTE) {
     if (!checkPassword(me, current)) fail('current', 'Your current password is not right.');
     setPassword(me, next); save(); return;
@@ -326,7 +360,7 @@ export async function changePassword(me, current, next) {
   if (syncBase) { const b = syncBase.users.find(u => u.id === me.id); if (b) delete b.pwTemp; }
 }
 export async function linkChildByCode(me, code) {
-  if (!REMOTE) return linkChild(me, code);
+  if (!REMOTE || DEMO) return linkChild(me, code);
   const j = await http('link-child', { method: 'POST', body: { code } });
   await syncNow();
   reconcile(j.data, clone(syncBase));
@@ -387,7 +421,7 @@ export async function lookupFamily(code) {
 // Whether a User ID can be used: { valid, available }.
 export async function checkLogin(id, except) {
   const k = normLogin(id);
-  if (!REMOTE) return { valid: LOGIN_RULE.test(k), available: LOGIN_RULE.test(k) && !loginTaken(k, except) };
+  if (!REMOTE || DEMO) return { valid: LOGIN_RULE.test(k), available: LOGIN_RULE.test(k) && !loginTaken(k, except) };
   try { return await http(`public/login-available?login=${encodeURIComponent(k)}`); } catch { return { valid: LOGIN_RULE.test(k), available: true }; }
 }
 // The admin opens a school's dashboard as its coordinator, and comes back.
@@ -499,7 +533,7 @@ const randHex = n => Array.from({ length: n }, () => randInt(16).toString(16)).j
 export const normLogin = id => String(id || '').trim().toLowerCase();
 export function loginTaken(id, except) {
   const k = normLogin(id);
-  return db().users.some(u => u !== except && (u.login === k || (u.email && u.email.toLowerCase() === k)));
+  return k === DEMO_LOGIN || db().users.some(u => u !== except && (u.login === k || (u.email && u.email.toLowerCase() === k)));
 }
 // "Aarav Sharma" -> "aarav.sharma", then aarav.sharma2, 3... if taken.
 export function makeLogin(name, taken = id => loginTaken(id)) {

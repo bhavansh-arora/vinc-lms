@@ -2,7 +2,7 @@
 // safety, a table to record in, questions to think about) and the activity's virtual lab.
 import { isHi, t } from '../../i18n.js';
 import { FORMS, projectById } from '../../data/courses.js';
-import { progress, save, log } from '../store.js';
+import { progress, save, saveWork, isDemo, log } from '../store.js';
 import { $, $$, esc, icon, art, toast, confetti, fmtDate } from '../ui.js';
 
 /* ---------- Lessons are loaded per project, on demand ---------- */
@@ -40,13 +40,13 @@ export async function launchLab(ctx, p, n, lesson, { record = true } = {}) {
       const first = !prev;
       pr.labs[n] = { stars: Math.max(stars, prev?.stars || 0), at: Date.now(), tries: (prev?.tries || 0) + 1 };
       if (first) log(ctx.me.name, `finished the "${lesson.lab.title}" lab with ${stars}★`, ctx.me.schoolId);
-      save();
+      saveWork();
     },
     async onPortfolio(dataUrl, title) {
       if (!pr) return;
       const img = await shrink(dataUrl);
       pr.portfolio.push({ id: `pf_${Date.now().toString(36)}`, kind: 'photo', img, title: title || lesson.lab.title, text: t('Made in the {lab} lab', { lab: lesson.lab.title }), at: Date.now() });
-      if (!save()) { pr.portfolio.pop(); toast(t('Storage is full, so the design was not saved.'), 'bad'); return; }
+      if (!saveWork()) { pr.portfolio.pop(); toast(t('Storage is full, so the design was not saved.'), 'bad'); return; }
       toast(t('Saved to your portfolio.'));
     },
   });
@@ -81,12 +81,13 @@ export function activityPage(ctx, pid, n) {
   const pr = progress(ctx.me.id, pid, true);
   pr.steps ||= {}; pr.records ||= {}; pr.labs ||= {};
   const st = pr.acts[n];
-  const stepsDone = new Set(pr.steps[n] || []);
   const lab = pr.labs[n];
   const idx = p.activities.findIndex(x => x.n === n);
   const prevA = p.activities[idx - 1], nextA = p.activities[idx + 1];
   const kind = L?.lab ? LAB_KIND[L.lab.type] || [t('Virtual lab'), '🧪'] : null;
   const steps = L?.steps || [];
+  const ticked = () => new Set((pr.steps[n] || []).filter(i => i < steps.length));
+  const stepsDone = ticked();
   const rec = L?.record;
   const recVals = pr.records[n] || [];
 
@@ -157,11 +158,11 @@ export function activityPage(ctx, pid, n) {
       $('#play-lab', el)?.addEventListener('click', async () => { await launchLab(ctx, p, n, L); ctx.rerender(); });
       $$('[data-step]', el).forEach(b => b.addEventListener('click', () => {
         const i = +b.dataset.step;
-        const set = new Set(pr.steps[n] || []);
+        const set = ticked();
         const on = !set.has(i);
         if (on) set.add(i); else set.delete(i);
         pr.steps[n] = [...set].sort((x, y) => x - y);
-        save();
+        saveWork();
         b.setAttribute('aria-pressed', String(on));
         b.closest('.step').classList.toggle('on', on);
         $('#steps-count', el).textContent = t('{n} of {total} done', { n: set.size, total: steps.length });
@@ -173,8 +174,8 @@ export function activityPage(ctx, pid, n) {
         const rows = [];
         $$('.rec tbody tr', el).forEach((tr, r) => { rows[r] = $$('input', tr).map(i => i.value.trim()); });
         while (rows.length && rows[rows.length - 1].every(v => !v)) rows.pop();
-        pr.records[n] = rows; save();
-        const s = $('#rec-saved', el); if (s) s.textContent = t('Saved');
+        pr.records[n] = rows; saveWork();
+        const s = $('#rec-saved', el); if (s && !isDemo()) s.textContent = t('Saved');
       };
       $('.rec', el)?.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(saveRec, 400); });
       $('#add-row', el)?.addEventListener('click', () => {

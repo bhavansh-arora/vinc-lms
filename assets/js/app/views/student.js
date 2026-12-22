@@ -1,9 +1,10 @@
 // Student dashboard: home, project studio (activities, quiz, portfolio, scores), portfolio and badges.
 import { FORMS, WEIGHTS, projectById, projectsOfGrade } from '../../data/courses.js';
-import { db, save, school, section, projectsFor, progress, log, uid, gradeOf } from '../store.js';
+import { db, save, saveWork, school, section, projectsFor, progress, log, uid, gradeOf } from '../store.js';
 import { projectScore, nextActivity, yearSummary, band, PORTFOLIO_TARGET } from '../scoring.js';
 import { $, $$, esc, icon, art, ring, bar, fmtDate, timeAgo, daysUntil, toast, confetti, resizeImage, modal, FORM_COLOR, FORM_SOFT, PART_COLOR } from '../ui.js';
 import { t } from '../../i18n.js';
+import { certsPage } from './certificates.js';
 import { activityPage, loadLessons, lessonsFor, lessonOf, LAB_KIND, starsHtml } from './activity.js';
 
 export const nav = () => [
@@ -11,6 +12,7 @@ export const nav = () => [
   { path: 'projects', label: t('My projects'), short: t('Projects'), icon: 'flask' },
   { path: 'portfolio', label: t('Portfolio'), icon: 'folder' },
   { path: 'scores', label: t('Scores & badges'), short: t('Scores'), icon: 'trophy' },
+  { path: 'certificates', label: t('Certificates'), icon: 'certificate' },
 ];
 
 export function render(ctx) {
@@ -20,6 +22,7 @@ export function render(ctx) {
   if (page === 'projects') return projectsPage(ctx);
   if (page === 'portfolio') return portfolioPage(ctx);
   if (page === 'scores') return scoresPage(ctx);
+  if (page === 'certificates') return certsPage(ctx.me);
   return home(ctx);
 }
 
@@ -251,7 +254,7 @@ function runQuiz(ctx, p, pr, host) {
   const finish = () => {
     pr.quiz.push({ score, total: qs.length, at: Date.now(), answers });
     log(ctx.me.name, `scored ${score}/${qs.length} on the ${p.title} quiz`, ctx.me.schoolId);
-    save();
+    saveWork();
     if (score >= 8) confetti();
     const missed = answers.filter(a => !a.ok).map(a => p.quiz[a.q]);
     host.innerHTML = `<section class="card qdone f-${p.form}">
