@@ -18,7 +18,7 @@ RUN cd server \
  && if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit=dev; fi \
  && npm cache clean --force
 
-COPY index.html app.html lab-dev.html ./
+COPY index.html app.html mela.html lab-dev.html ./
 COPY assets/ assets/
 COPY server/ server/
 

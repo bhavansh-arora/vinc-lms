@@ -1,4 +1,5 @@
 // School dashboard: overview across Grades 6–8, teachers, year plan, students, marking, reports and branding.
+import { melaStaff } from './mela.js';
 import { FORMS, GRADES, projectById, projectsOfGrade } from '../../data/courses.js';
 import { db, save, school, section, studentsOf, projectsFor, lastActive, log, addSection, addTeacher, assignSections, setSectionTeacher, teachersOf, initials, user, parentsOf } from '../store.js';
 import { projectScore, yearSummary, band, bandKey } from '../scoring.js';
@@ -13,6 +14,7 @@ export const nav = () => [
   { path: 'students', label: t('Students'), icon: 'users' },
   { path: 'teachers', label: t('Teachers'), icon: 'school' },
   { path: 'plan', label: t('Year plan'), short: t('Plan'), icon: 'calendar' },
+  { path: 'mela', label: t('Kaushal Mela'), short: t('Mela'), icon: 'star' },
   { path: 'reports', label: t('Reports'), icon: 'chart' },
   { path: 'brand', label: t('Branding'), icon: 'brush' },
   { path: 'accounts', label: t('Accounts'), icon: 'key' },
@@ -28,6 +30,7 @@ export function render(ctx) {
     case 'student': { const s = user(a); return s && s.schoolId === sch.id ? { ...studentDetail(ctx, s, { href: '#/school/students', label: t('All students') }), nav: 'students' } : { title: t('Student'), html: `<div class="empty"><p>${t('Student not found.')}</p></div>` }; }
     case 'teachers': return teachers(ctx, sch);
     case 'grade': return grade(ctx, sch);
+    case 'mela': return melaStaff(ctx, sortedSecs(sch));
     case 'reports': return reports(ctx, sch);
     case 'brand': return brand(ctx, sch);
     case 'accounts': return accountsPage(ctx);
@@ -229,6 +232,7 @@ function plan(ctx, sch) {
     </section>`).join('')}
     <section class="card"><div class="card-head"><h2 class="h-card">${icon('star')} ${t('Kaushal Mela')}</h2></div>
       <label class="inline-field" for="mela">${t('Date of your school\'s skill fair')} <input type="date" id="mela" value="${sch.melaDate}"></label>
+      <p class="muted small">${t('Students\' Mela pages close 30 days after this date.')} <a href="#/school/mela">${t('Mela pages and QR codes')}</a></p>
       <button class="btn btn-brand" id="save-plan">${t('Save plan')}</button>
     </section>`,
     mount(el) {

@@ -4,7 +4,7 @@
 import { projectById } from '../../data/courses.js';
 import { db, school, section, user, projectsFor } from '../store.js';
 import { projectScore, yearSummary, band } from '../scoring.js';
-import { $, $$, esc, icon, modal, fmtDate } from '../ui.js';
+import { $, $$, esc, icon, modal, fmtDate, printOnly } from '../ui.js';
 import { t } from '../../i18n.js';
 
 const lastAt = pr => Math.max(0, ...Object.values(pr.acts).map(a => a.at || 0), ...pr.quiz.map(q => q.at || 0), ...pr.feedback.map(f => f.at || 0), ...pr.portfolio.map(f => f.at || 0));
@@ -51,17 +51,7 @@ export function openCert(stu, key) {
   const html = certHtml(stu, c);
   const d = modal(`${html}<div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>${t('Close')}</button><button type="button" class="btn btn-brand" id="cert-print">${icon('download')} ${t('Print or save as PDF')}</button></div>`, { wide: true });
   d.classList.add('cert-modal');
-  $('#cert-print', d).addEventListener('click', () => {
-    // Print only the certificate: a copy on its own, which the print styles show alone on one page.
-    const box = document.createElement('div');
-    box.className = 'cert-print'; box.innerHTML = html;
-    const page = document.createElement('style'); page.textContent = '@page { size: A4 landscape; margin: 0; }';
-    const title = document.title;
-    document.body.append(box); document.head.append(page); document.body.classList.add('printing-cert');
-    document.title = `${stu.name} - ${c.title}`; // the suggested file name for the PDF
-    addEventListener('afterprint', () => { box.remove(); page.remove(); document.body.classList.remove('printing-cert'); document.title = title; }, { once: true });
-    print();
-  });
+  $('#cert-print', d).addEventListener('click', () => printOnly(html, { page: 'size: A4 landscape; margin: 0;', title: `${stu.name} - ${c.title}` }));
 }
 
 const why = c => {

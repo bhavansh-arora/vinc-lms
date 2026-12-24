@@ -4,6 +4,7 @@ import { db, school, section, childrenOf, projectsFor, lastActive } from '../sto
 import { projectScore, nextActivity, yearSummary, band } from '../scoring.js';
 import { esc, icon, art, ring, bar, fmtDate, timeAgo, daysUntil, FORM_COLOR, PART_COLOR } from '../ui.js';
 import { gallery, badges, bindViews } from './student.js';
+import { melaParentRows, bindMelaParent } from './mela.js';
 import { photoStrip, bindStrip, isPhoto } from '../photos.js';
 import { certsSection, bindCerts } from './certificates.js';
 import { t } from '../../i18n.js';
@@ -92,8 +93,8 @@ function overview(ctx, kid, { ids, prog, year, sch }) {
         <div class="badges">${bs.length ? bs.map(b => `<span class="bdg got" title="${esc(b.how)}"><i>${b.emoji}</i><small>${esc(b.name)}</small></span>`).join('') : `<p class="muted">${t('None yet.')}</p>`}</div>
       </section>
     </div>
-    <section class="card mela-card"><div><h2 class="h-card">${icon('star')} ${t('Kaushal Mela')}</h2><p>${t("The school's skill fair, where {name} will show their projects to families. Save the date: <b>{date}</b>.", { name: esc(first), date: fmtDate(new Date(`${sch.melaDate}T09:00:00`).getTime(), { day: 'numeric', month: 'long', year: 'numeric' }) })}</p></div><b class="mela-days">${Math.max(0, daysUntil(sch.melaDate))}<small>${t('days to go')}</small></b></section>`,
-    mount(el) { bindStrip(el, pics); },
+    <section class="card mela-card"><div><h2 class="h-card">${icon('star')} ${t('Kaushal Mela')}</h2><p>${t("The school's skill fair, where {name} will show their projects to families. Save the date: <b>{date}</b>.", { name: esc(first), date: fmtDate(new Date(`${sch.melaDate}T09:00:00`).getTime(), { day: 'numeric', month: 'long', year: 'numeric' }) })}</p>${melaParentRows(kid, ids)}</div><b class="mela-days">${Math.max(0, daysUntil(sch.melaDate))}<small>${t('days to go')}</small></b></section>`,
+    mount(el) { bindStrip(el, pics); bindMelaParent(el, ctx, kid); },
   };
 }
 

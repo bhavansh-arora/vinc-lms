@@ -126,6 +126,25 @@ async function api(req, res, path, url) {
     if (!fresh) return err(res, 401, 'Your account is no longer available.');
     return send(res, 200, { errors, me: fresh.u.id, data: logic.snapshot(fresh) });
   }
+  // Kaushal Mela pages: open to anyone who has the code from a QR card, no login. The codes are
+  // too long to guess (32^10), and a whole Mela may share one Wi-Fi network, so the limit is high and
+  // counts only wrong codes.
+  if (path.startsWith('/api/mela/') && method === 'GET') {
+    const [code, what, item] = path.slice('/api/mela/'.length).split('/');
+    if (tooMany(`mela:${ip}`, 2000)) return err(res, 429, 'Too many tries. Wait a few minutes.');
+    if (what === 'photo') {
+      const p = logic.melaPhoto(code, item), data = p && await db.photo.data(p.id);
+      return data ? send(res, 200, data, { 'Content-Type': p.mime, 'Content-Length': data.length }) : err(res, 404, 'That photo is not available.');
+    }
+    const page = logic.melaPublic(code);
+    if (!page) { miss(`mela:${ip}`); return err(res, 404, 'This Mela page is not open.'); }
+    return send(res, 200, page, { 'X-Robots-Tag': 'noindex' });
+  }
+  if (path === '/api/mela' && method === 'POST') {
+    if (!needAuth()) return;
+    await logic.melaAction(actor.u, await body());
+    return send(res, 200, { data: logic.snapshot(actor) });
+  }
   if (path.startsWith('/api/photo/') && method === 'GET') {
     if (!needAuth()) return;
     const p = logic.photoFor(actor, path.slice('/api/photo/'.length));

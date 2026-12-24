@@ -15,6 +15,9 @@ PostgreSQL (its own database and role, for example `vinc_lms`). On a VPS it runs
   A portfolio item holds only `photo:<id>`, and `GET /api/photo/<id>` sends the picture to people
   who may see that student's work. Photos saved inside student records by earlier versions are
   moved at start-up. JPEG, PNG or WebP, up to 2 MB each and 300 per student.
+- Kaushal Mela pages (`mela.html`) are the only student work open without a login.
+  `POST /api/mela` approves, hides or keeps a page private, by role; `GET /api/mela/<code>` and
+  `/api/mela/<code>/photo/<item>` return only the approved copy while the page is open.
 - Only the website pages and `assets/` are served; code, scripts and settings files never are.
 
 ## Run locally

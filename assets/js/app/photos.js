@@ -33,6 +33,7 @@ export const isPhoto = it => !!(it.img || it.art);
 export const titleOf = it => titleText(it.title || '');
 // The picture of a portfolio item: a photo, or the project's drawing.
 export function picture(it) {
+  if (it.src) return `<span class="ph-img"><img src="${esc(it.src)}" alt="${esc(titleOf(it))}" loading="lazy"></span>`; // a Mela visitor's address for it
   if (!it.img) return it.art ? art(it.art) : `<span class="pf-note">${icon('book')}</span>`;
   const src = it.img.startsWith('photo:') ? `data-photo="${esc(it.img)}"` : /^data:image\//.test(it.img) ? `src="${esc(it.img)}"` : '';
   return `<span class="ph-img"><img ${src} alt="${esc(titleOf(it))}"></span>`;

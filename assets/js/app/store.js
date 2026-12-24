@@ -261,6 +261,7 @@ function reconcile(server, base) {
   const merged = clone(DB);
   merge3(merged, server, base);
   for (const k of ['version', 'server', 'createdAt']) merged[k] = server[k];
+  if (server.stalls) merged.stalls = server.stalls;
   if (server.schoolIds) merged.schoolIds = server.schoolIds; else delete merged.schoolIds;
   patch(DB, merged);
   syncBase = clone(server);
@@ -375,6 +376,28 @@ export async function changePassword(me, current, next) {
   delete me.pwTemp;
   if (syncBase) { const b = syncBase.users.find(u => u.id === me.id); if (b) delete b.pwTemp; }
 }
+/* ---------- Kaushal Mela pages (see mela.js) ----------
+   The server keeps the approved copy; without one, or in the demo, the same steps happen here. */
+export async function melaAct(me, stu, pid, action, { ver, note } = {}) {
+  if (REMOTE && !DEMO) {
+    await syncNow();
+    const j = await http('mela', { method: 'POST', body: { studentId: stu.id, pid, action, ver, note } });
+    reconcile(j.data, clone(syncBase));
+    return;
+  }
+  const pr = progress(stu.id, pid, true), m = pr.mela;
+  if (action === 'publish') {
+    const code = pr.melaPage?.code || makeCode(10, () => false);
+    pr.melaPage = { on: true, code, at: Date.now(), by: me.name, ver: m.at, made: m.made, learnt: m.learnt, ask: m.ask,
+      photos: m.photos.map(id => pr.portfolio.find(x => x.id === id)).filter(x => x && (x.img || x.art)).map(x => ({ id: x.id, img: x.img || undefined, art: x.img ? undefined : x.art, title: x.title, text: x.text })) };
+    const stalls = db().stalls ||= {}; stalls[`${stu.sectionId}|${pid}`] ||= makeCode(10, () => false);
+  } else if (action === 'back') { m.ready = false; m.back = note || 'Please look at this page again and send it once more.'; }
+  else if (action === 'private') pr.melaNo = true;
+  else if (action === 'allow') delete pr.melaNo;
+  else pr.melaPage.on = action === 'show';
+  save();
+}
+
 export async function linkChildByCode(me, code) {
   if (!REMOTE || DEMO) return linkChild(me, code);
   const j = await http('link-child', { method: 'POST', body: { code } });

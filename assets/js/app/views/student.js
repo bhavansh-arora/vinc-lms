@@ -2,6 +2,8 @@
 import { FORMS, WEIGHTS, projectById, projectsOfGrade } from '../../data/courses.js';
 import { db, save, saveWork, school, section, projectsFor, progress, log, uid, gradeOf } from '../store.js';
 import { projectScore, nextActivity, yearSummary, band, PORTFOLIO_TARGET } from '../scoring.js';
+import { melaTab } from './mela.js';
+import { melaState } from '../mela.js';
 import { isPhoto, picture, readPhoto, titleOf, viewPhoto } from '../photos.js';
 import { $, $$, esc, icon, art, ring, bar, fmtDate, timeAgo, daysUntil, toast, confetti, modal, FORM_COLOR, FORM_SOFT, PART_COLOR } from '../ui.js';
 import { t } from '../../i18n.js';
@@ -100,6 +102,7 @@ function home(ctx) {
       <div class="kpi"><span>${icon('folder')}</span><b>${pf}</b><p>${t('Portfolio items')}</p></div>
       <div class="kpi"><span>${icon('calendar')}</span><b>${mela > 0 ? mela : 0}<small> ${t('days')}</small></b><p>${t('to the Kaushal Mela')}</p></div>
     </div>
+    ${mela > 0 && mela <= 90 && !ids.some(id => { const s = melaState(prog[id], sch); return s.live || s.pending; }) ? `<section class="card mela-card"><div><h2 class="h-card">${icon('star')} ${t('Get ready for the Kaushal Mela')}</h2><p>${t('Make a page about your project. Visitors scan your QR code and see your work.')}</p></div><a class="btn btn-brand" href="#/student/p/${[...year.per].sort((a, b) => b.done - a.done)[0]?.id || current}/mela">${t('Make my Mela page')}</a></section>` : ''}
     <h2 class="h-sec">${t('Your projects this year')}</h2>
     <div class="ptiles">${ids.map(id => projectTile(me, id, prog)).join('')}</div>
     <div class="grid-2">
@@ -135,7 +138,7 @@ function projectsPage(ctx) {
 }
 
 /* ---------- Project page ---------- */
-const TABS = [['activities', t('Activities'), 'check'], ['quiz', t('Quiz'), 'quiz'], ['portfolio', t('Portfolio'), 'folder'], ['scores', t('Scores'), 'chart']];
+const TABS = [['activities', t('Activities'), 'check'], ['quiz', t('Quiz'), 'quiz'], ['portfolio', t('Portfolio'), 'folder'], ['scores', t('Scores'), 'chart'], ['mela', t('Mela page'), 'star']];
 
 function projectPage(ctx, pid, tab) {
   const { me } = ctx;
@@ -155,7 +158,7 @@ function projectPage(ctx, pid, tab) {
       <div class="ph-ring">${ring(sc.activityPct, { size: 120, stroke: 12, color: FORM_COLOR[p.form], sub: t('{done}/{total} done', { done: sc.done, total: sc.total }) })}</div>
     </section>
     <nav class="tabs" aria-label="${t('Project sections')}">${TABS.map(([k, l, i]) => `<a href="#/student/p/${pid}/${k}" class="${k === tab ? 'on' : ''}" ${k === tab ? 'aria-current="page"' : ''}>${icon(i)}${l}</a>`).join('')}</nav>`;
-  const body = { activities: activitiesTab, quiz: quizTab, portfolio: portfolioTab, scores: scoresTab }[tab] || activitiesTab;
+  const body = { activities: activitiesTab, quiz: quizTab, portfolio: portfolioTab, scores: scoresTab, mela: melaTab }[tab] || activitiesTab;
   const b = body(ctx, p, pr, sc);
   return { title: p.title, nav: 'projects', html: head + b.html, mount: b.mount };
 }

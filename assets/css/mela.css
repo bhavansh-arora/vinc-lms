@@ -1,0 +1,93 @@
+/* Kaushal Mela pages: the public page (mela.html), its preview in the app, the editor and the print-outs. */
+.mela-body { background: var(--paper); }
+#mela { width: min(760px, 100%); margin: 0 auto; padding: 14px clamp(12px, 4vw, 24px) 40px; }
+.m-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.m-top .logo-d { display: none; }
+@media (prefers-color-scheme: dark) { .m-top .logo-l { display: none; } .m-top .logo-d { display: block; } }
+.m-by { text-align: center; color: var(--muted); font-size: var(--t-small); margin: 22px auto 0; max-width: 34em; }
+.m-none { text-align: center; padding: 16vh 12px; color: var(--ink-2); } .m-none h1 { font-size: 1.6rem; }
+
+.mela { container-type: inline-size; display: grid; gap: 16px; color: var(--ink); min-width: 0; }
+.mela > * { min-width: 0; }
+.m-hero { position: relative; overflow: hidden; border-radius: 26px; padding: 18px; background: radial-gradient(circle at 85% 8%, color-mix(in srgb, var(--f) 26%, transparent), transparent 60%), linear-gradient(160deg, var(--f-soft), var(--card)); border: 1px solid var(--line); border-top: 6px solid var(--sc); }
+.m-school { display: flex; align-items: center; gap: 10px; margin: 0; font-size: var(--t-small); }
+.m-school span { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 11px; background: var(--sc); color: #fff; font-weight: 800; }
+.m-art { display: grid; place-items: center; margin: 6px 0; }
+.m-art .art { width: min(100%, 330px); height: auto; }
+.m-hi h1 { margin: 0; font-size: clamp(2rem, 9cqi, 3.1rem); line-height: 1.08; text-wrap: balance; }
+.m-proj { margin: 8px 0 0; font-size: 1.25rem; font-weight: 700; color: var(--f); }
+.m-meta { margin: 4px 0 0; color: var(--ink-2); }
+.m-ask { padding: 18px 20px; border-radius: 22px; background: var(--amber-soft); color: var(--ink); }
+.m-ask small { font: 500 var(--t-label) var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--amber-ink); }
+.m-ask p { margin: 6px 0 0; font: 600 1.35rem/1.35 var(--display); overflow-wrap: anywhere; }
+.m-sec { padding: 4px 4px 0; } .m-sec h2, .m-try h2 { margin: 0 0 8px; font-size: 1.3rem; }
+.m-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; font-size: 1.1rem; line-height: 1.6; }
+.m-blank { color: var(--muted); font-style: italic; }
+.m-learnt { padding: 18px 20px; border-left: 5px solid var(--f); border-radius: 0 20px 20px 0; background: var(--card); }
+.m-pics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.m-pics.n1 { grid-template-columns: 1fr; }
+.m-pics.n3 .m-pic:first-child { grid-column: 1 / -1; }
+.m-pic { display: grid; padding: 0; text-align: left; font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--card); cursor: zoom-in; align-content: start; }
+.m-pic > .ph-img, .m-pic > .art, .m-pic > .pf-note { aspect-ratio: 4 / 3; width: 100%; height: auto; }
+.m-pic > .ph-img { min-height: 0; overflow: hidden; } .m-pic > .art { background: var(--f-soft); padding: 8px; }
+.m-pic > span:last-child { padding: 9px 12px 11px; font-size: var(--t-small); font-weight: 600; overflow-wrap: anywhere; }
+.m-pic:focus-visible, .m-card:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.m-skills { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.m-skills li { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; }
+.m-skills .ic { width: 24px; height: 24px; padding: 4px; border-radius: 50%; background: var(--f); color: var(--on-part); }
+.m-try { display: grid; gap: 12px; padding: 18px 20px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); }
+.m-try p { margin: 0; color: var(--ink-2); } .m-try .btn { justify-self: start; }
+.m-all { justify-self: center; }
+.m-foot { text-align: center; color: var(--muted); font-size: var(--t-small); } .m-foot p { margin: 0; } .m-foot .ic { width: 16px; height: 16px; vertical-align: -3px; }
+.m-count { font-size: 1.3rem; margin: 6px 4px 0; }
+.m-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.m-card { display: grid; align-content: start; gap: 2px; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+.m-card b { padding: 10px 14px 0; font-size: 1.1rem; } .m-card small { margin: 0 14px 14px; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.m-cover { display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; background: var(--f-soft); min-height: 0; } .m-cover .art { width: 84%; }
+.m-cover .ph-img { min-height: 0; overflow: hidden; }
+@container (min-width: 560px) {
+  .m-hero { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 0 18px; padding: 26px; }
+  .m-school { grid-column: 1 / -1; } .m-art { order: 3; }
+  .m-pics.n3 { grid-template-columns: repeat(3, 1fr); } .m-pics.n3 .m-pic:first-child { grid-column: span 2; grid-row: span 2; }
+  .m-pics.n3 .m-pic:first-child > :is(.ph-img, .art) { height: 100%; aspect-ratio: auto; } .m-pics.n3 .m-pic:first-child { grid-template-rows: 1fr auto; }
+  .m-skills { grid-template-columns: 1fr 1fr; } .m-list { grid-template-columns: repeat(3, 1fr); }
+  .m-try { grid-template-columns: 1fr auto; align-items: center; }
+}
+
+/* ---------- The student's editor ---------- */
+.mela-edit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 22px; align-items: start; }
+.mela-edit > div { display: grid; gap: 16px; min-width: 0; }
+.mela-form { display: grid; gap: 8px; } .mela-form label { font-weight: 700; margin-top: 6px; } .mela-form .hint { margin: -4px 0 0; color: var(--muted); font-size: var(--t-small); }
+.mela-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.mela-pick button { position: relative; padding: 0; aspect-ratio: 1; border-radius: 14px; overflow: hidden; border: 2px solid var(--line); background: var(--paper-2); cursor: pointer; display: grid; place-items: center; }
+.mela-pick button .art { width: 88%; }
+.mela-pick button[aria-pressed="true"] { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand); }
+.mela-pick i { position: absolute; right: 5px; top: 5px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--brand); color: #fff; font: 700 .8rem var(--body); }
+.mela-pick button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mela-frame { border: 1px solid var(--line); border-radius: 28px; padding: 12px; background: var(--paper); max-height: 78dvh; overflow: auto; }
+.mela-side { position: sticky; top: 90px; }
+.mela-live { display: grid; grid-template-columns: 132px 1fr; gap: 16px; align-items: center; } .mela-live p { margin: 4px 0 10px; }
+.qr { display: block; width: 100%; height: auto; border-radius: 10px; }
+.mela-note { padding: 14px 16px; border-radius: var(--radius-sm); background: var(--amber-soft); } .mela-note p { margin: 2px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.mela-acts { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 1000px) { .mela-edit { grid-template-columns: 1fr; } .mela-side { position: static; } .mela-frame { max-height: none; } }
+
+/* ---------- Checking a page, and a parent's list ---------- */
+.modal.mela-modal { width: min(980px, calc(100vw - 24px)); }
+.mela-check { display: grid; gap: 18px; min-width: 0; } .mela-check > * { min-width: 0; }
+.mela-check aside { display: grid; gap: 12px; align-content: start; }
+.mela-check ul { margin: 0; padding-left: 1.2em; color: var(--ink-2); display: grid; gap: 4px; }
+.mela-check aside .btn { width: 100%; }
+@media (min-width: 860px) { .mela-check { grid-template-columns: minmax(0, 1fr) 300px; } .mela-check .mela-frame { max-height: 70dvh; } }
+.mela-rows { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.mela-rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--amber-ink) 25%, transparent); } .mela-rows b { flex: 1 1 10em; } .mela-rows + p { margin: 12px 0 0; }
+
+/* ---------- Print: QR cards (8 on a page) and the stall poster ---------- */
+.mp-sheet { color: #1b130d; background: #fff; font-family: var(--body); break-after: page; } .mp-sheet:last-child { break-after: auto; }
+.mp-cards { display: grid; grid-template-columns: 95mm 95mm; grid-auto-rows: 68mm; gap: 2mm; justify-content: center; }
+.mp-card { display: grid; grid-template-columns: 1fr 44mm; gap: 4mm; align-items: center; padding: 5mm; border: .3mm dashed #b8a88c; border-top: 2.5mm solid var(--sc); break-inside: avoid; overflow: hidden; }
+.mp-card h2 { margin: 1mm 0; font: 600 19pt/1.05 var(--display); overflow-wrap: anywhere; } .mp-card p { margin: 0; font-size: 9.5pt; line-height: 1.3; } .mp-card .mp-school { font-size: 8pt; color: #5e4634; } .mp-card .mp-scan { margin-top: 2.5mm; font-weight: 700; }
+.mp-card .qr, .mp-poster .qr { border-radius: 0; }
+.mp-poster { height: 277mm; display: grid; grid-template-rows: auto auto 1fr auto auto; justify-items: center; text-align: center; border-top: 6mm solid var(--sc); padding-top: 8mm; }
+.mp-poster .mp-school { font-size: 15pt; font-weight: 700; margin: 0; } .mp-poster h1 { font: 600 40pt/1.1 var(--display); margin: 5mm 0 2mm; } .mp-poster .m-meta { color: #5e4634; font-size: 16pt; }
+.mp-poster .mp-art { width: 95mm; align-self: center; } .mp-poster .mp-qr { width: 92mm; } .mp-poster .mp-scan { font-size: 19pt; font-weight: 700; margin: 2mm 0 0; }

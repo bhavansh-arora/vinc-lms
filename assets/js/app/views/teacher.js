@@ -6,6 +6,7 @@ import { $, $$, esc, icon, art, ring, bar, timeAgo, toast, modal, FORM_COLOR } f
 import { loadLessons, lessonsFor, lessonOf, launchLab, LAB_KIND } from './activity.js';
 import { t, tx } from '../../i18n.js';
 import { stats, secLabel, heatmap, markTable, bindMark, studentDetail, currentProject, quizAnalysis, rubricAnalysis, rubricBars, quizBars, INACTIVE_DAYS, codeCard, bindCodeCards, latestWork } from './shared.js';
+import { melaStaff, toCheck } from './mela.js';
 import { photoStrip, bindStrip } from '../photos.js';
 
 const myGrades = me => [...new Set(sectionsOf(me).map(s => s.grade))];
@@ -16,6 +17,7 @@ export const nav = ctx => [
   { path: 'lessons', label: t('Lesson plans'), short: t('Lessons'), icon: 'calendar' },
   { path: 'mark', label: t('Mark work'), short: t('Mark'), icon: 'check' },
   { path: 'students', label: t('Students'), icon: 'users' },
+  { path: 'mela', label: t('Kaushal Mela'), short: t('Mela'), icon: 'star' },
 ];
 
 export function render(ctx) {
@@ -26,6 +28,7 @@ export function render(ctx) {
   if (/^g\d$/.test(page || '') && secs.some(s => s.grade === +page.slice(1))) return gradePage(ctx, +page.slice(1));
   if (page === 'lessons') return lessons(ctx);
   if (page === 'mark') return mark(ctx);
+  if (page === 'mela') return melaStaff(ctx, secs);
   if (page === 'students') return students(ctx);
   if (page === 'student') {
     const s = user(a);
@@ -56,7 +59,7 @@ function overview(ctx) {
   const S = stats(allKids);
   const attentionAll = secs.flatMap(s => needsAttention(s, studentsOf(sch.id, s.id)));
   const attention = attentionAll.slice(0, 6);
-  const pics = latestWork(allKids);
+  const pics = latestWork(allKids), melas = toCheck(allKids);
   const ids = new Set(allKids.map(k => k.name));
   const feed = db().log.filter(l => l.schoolId === sch.id && ids.has(l.who)).slice(0, 8);
   return {
@@ -71,6 +74,7 @@ function overview(ctx) {
       </div>
       <div class="hc-ring">${ring(S.completion, { size: 150, stroke: 14, sub: t('activities done') })}</div>
     </section>
+    ${melas ? `<section class="card mela-card"><div><h2 class="h-card">${icon('star')} ${t(melas === 1 ? '{n} Mela page to check' : '{n} Mela pages to check', { n: melas })}</h2><p>${t('Visitors can open a page only after you approve it.')}</p></div><a class="btn btn-brand" href="#/teacher/mela">${t('Check now')}</a></section>` : ''}
     <h2 class="h-sec">${t('Next up in each class')}</h2>
     <div class="today-grid">${secs.map(sec => {
       const kids = studentsOf(sch.id, sec.id); const pid = currentProject(sec, kids); const P = projectById(pid); const a = nextToTeach(sec, pid);

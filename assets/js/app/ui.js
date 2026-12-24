@@ -83,6 +83,17 @@ export function toast(msg, kind = 'ok', ms = 3200) {
 
 // Modal built on <dialog>. Opens with a rise-and-settle, closes with a quick fade before it is removed.
 // d.close() still works and also animates. Returns the dialog element.
+// Print one thing on its own: a copy that the print styles (.cert-print) show alone on the paper.
+export function printOnly(html, { page, title }) {
+  const box = document.createElement('div'); box.className = 'cert-print'; box.innerHTML = html;
+  const style = document.createElement('style'); style.textContent = `@page { ${page} }`;
+  const old = document.title;
+  document.body.append(box); document.head.append(style); document.body.classList.add('printing-cert');
+  document.title = title; // the suggested file name for a PDF
+  addEventListener('afterprint', () => { box.remove(); style.remove(); document.body.classList.remove('printing-cert'); document.title = old; }, { once: true });
+  print();
+}
+
 export function modal(html, { wide = false, onClose } = {}) {
   const d = document.createElement('dialog');
   d.className = `modal${wide ? ' wide' : ''}`;

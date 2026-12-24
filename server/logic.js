@@ -11,7 +11,7 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const WORDS = ['mango', 'kite', 'lotus', 'tiger', 'river', 'cedar', 'pearl', 'comet', 'maple', 'ember', 'neem', 'tabla', 'peacock', 'monsoon'];
 const ROLES = ['admin', 'school', 'teacher', 'student', 'parent'];
 const PROJECT_ID = /^g[678]p\d{1,2}$/;
-const STUDENT_FIELDS = ['acts', 'quiz', 'portfolio', 'labs', 'steps', 'records'];
+const STUDENT_FIELDS = ['acts', 'quiz', 'portfolio', 'labs', 'steps', 'records', 'mela'];
 const MARKER_FIELDS = ['viva', 'obs', 'portfolioScore', 'feedback'];
 const SELF_FIELDS = ['name', 'login', 'email', 'phone', 'title', 'relation', 'dob'];
 const MANAGER_FIELDS = [...SELF_FIELDS, 'familyCode', 'sectionId', 'sectionIds', 'roll', 'childIds', 'parentId'];
@@ -177,6 +177,10 @@ export function createLogic(db, { adminPassword = 'Qwerty@21', demoPassword = 'S
     const addUser = (u, how) => { if (u && !out.users.some(x => x.id === u.id)) out.users.push(how === 'full' ? full(u) : minimal(u)); };
     const addProgress = id => { const p = mem.progress.get(id); if (p) out.progress[id] = clone(p); };
     if (me.role === 'demo') { out.users.push(full(me)); return out; } // nothing about real schools
+    if (me.role === 'admin' || me.role === 'school' || me.role === 'teacher') { // codes of the Mela stalls they run
+      const mine = new Set(me.role === 'teacher' ? teacherSecs(me) : (me.role === 'admin' ? [...mem.schools.values()] : [school(me.schoolId)]).flatMap(s => (s?.sections || []).map(x => x.id)));
+      out.stalls = Object.fromEntries(Object.entries(stallCodes()).filter(([k]) => mine.has(k.split('|')[0])));
+    }
     if (me.role === 'admin') {
       out.schools = [...mem.schools.values()].map(s => schoolFor(s, 'school'));
       out.schoolIds = clone(schoolIds());
@@ -432,6 +436,7 @@ export function createLogic(db, { adminPassword = 'Qwerty@21', demoPassword = 'S
               const seen = new Set((e.feedback || []).map(x => `${x.at}|${x.text}`));
               e.feedback = [...(e.feedback || []), ...inc.feedback.filter(x => isObj(x) && !seen.has(`${x.at}|${x.text}`)).map(x => ({ at: +x.at || Date.now(), by: str(x.by, 60), text: str(x.text, 600) }))].slice(-50);
             } else if (f === 'portfolio') e[f] = cleanPortfolio(st.id, inc[f], message => no('progress', st.id, message));
+            else if (f === 'mela') { const m = cleanMela(inc.mela, e.mela); if (m) e.mela = m; }
             else e[f] = inc[f];
           }
           cur[pid] = e;
@@ -537,6 +542,86 @@ export function createLogic(db, { adminPassword = 'Qwerty@21', demoPassword = 'S
     for (const work of mem.progress.values()) for (const pr of Object.values(work)) for (const it of pr?.portfolio || []) if (typeof it?.img === 'string') used.add(it.img);
     for (const [id, p] of [...mem.photos]) if (!used.has(`photo:${id}`) && Date.now() - p.at > minAge) db.photo.del(id);
     await db.commit();
+  }
+
+  /* ----- Kaushal Mela pages -----
+     A student writes a page for a project (`mela`), a teacher or the school checks it, and the
+     approved copy (`melaPage`) is what anyone with its QR code can open without logging in.
+     `melaPage` is written only here, never from a browser's sync, so nothing unchecked is public.
+     Visitors get the first name, grade, school and the approved words and photos; nothing else. */
+  const MELA_DAYS = 30; // pages close this many days after the Mela
+  const melaOpen = sch => !!sch && sch.active !== false && Date.now() < Date.parse(`${sch.melaDate}T00:00:00Z`) + (MELA_DAYS + 1) * 86400000;
+  const melaLive = (st, pr) => !!pr?.melaPage?.on && !pr.melaNo && melaOpen(school(st.schoolId));
+  const firstName = n => { const w = String(n || '').split(/\s+/).filter(Boolean); return w.find(x => x.replace(/\./g, '').length > 2) || w[0] || ''; };
+  const stallCodes = () => { try { return JSON.parse(db.meta.get('melaStalls') || '{}'); } catch { return {}; } };
+  const long = (v, max) => String(v ?? '').replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
+  function cleanMela(m, cur) {
+    if (!isObj(m)) return null;
+    const o = { made: long(m.made, 600), learnt: long(m.learnt, 600), ask: long(m.ask, 160), photos: (Array.isArray(m.photos) ? m.photos : []).filter(x => /^[\w-]{1,60}$/.test(x)).slice(0, 6), ready: !!m.ready, at: +m.at || Date.now() };
+    if (!o.ready && cur?.back) o.back = cur.back; // the teacher's note stays until the page is sent again
+    return o;
+  }
+  const melaCodeTaken = c => Object.values(stallCodes()).includes(c) || [...mem.progress.values()].some(w => Object.values(w).some(pr => pr?.melaPage?.code === c));
+
+  async function melaAction(me, b) {
+    const st = user(b.studentId), pid = String(b.pid || ''), action = String(b.action || '');
+    const staff = marks(me, st), own = !!st && seesWork(me, st);
+    const may = { publish: staff, back: staff, show: staff, hide: staff || (own && me.role === 'student'), private: own && me.role === 'parent', allow: own && me.role === 'parent' }[action];
+    if (!may || !PROJECT_ID.test(pid)) fail('', 'You cannot change this Mela page.', 403);
+    const sch = school(st.schoolId), sec = sch?.sections.find(s => s.id === st.sectionId);
+    await db.tx(() => {
+      const work = clone(mem.progress.get(st.id) || {}), pr = work[pid] ||= emptyProgress(), m = pr.mela;
+      if (action === 'publish') {
+        if (pr.melaNo) fail('', 'A parent has asked to keep this page private.');
+        if (!m?.ready || !m.made) fail('', 'This page has not been sent to the teacher yet.');
+        if (m.at !== +b.ver) fail('', 'The student changed this page after you opened it. Please check it again.', 409);
+        if (!melaOpen(sch)) fail('', 'The Mela date has passed. Set the new date in the Year plan first.');
+        let code = pr.melaPage?.code; if (!code) code = makeCode(10, melaCodeTaken);
+        const photos = m.photos.map(id => pr.portfolio.find(x => x.id === id)).filter(x => x && (x.img || x.art)).map(x => ({ id: x.id, ...(x.img ? { img: x.img } : { art: x.art }), title: x.title, text: x.text }));
+        pr.melaPage = { on: true, code, at: Date.now(), by: me.name, ver: m.at, made: m.made, learnt: m.learnt, ask: m.ask, photos };
+        if (sec) { const stalls = stallCodes(), k = `${sec.id}|${pid}`; if (!stalls[k]) { stalls[k] = makeCode(10, melaCodeTaken); db.meta.set('melaStalls', JSON.stringify(stalls)); } }
+      } else if (action === 'back') {
+        if (!m) fail('', 'This page has not been sent to the teacher yet.');
+        m.ready = false; m.back = long(b.note, 300) || 'Please look at this page again and send it once more.';
+      } else if (action === 'private') pr.melaNo = true;
+      else if (action === 'allow') delete pr.melaNo;
+      else { if (!pr.melaPage) fail('', 'This page has not been approved yet.'); pr.melaPage.on = action === 'show'; }
+      db.saveProgress(st.id, st.schoolId, work);
+      const line = { publish: 'approved a Mela page by', hide: 'hid a Mela page of', private: 'asked to keep a Mela page private for' }[action];
+      if (line) db.addLog({ who: me.name, what: `${line} ${st.name}`, schoolId: st.schoolId });
+    });
+  }
+
+  // What a visitor gets for a code: a student's page, a class's stall, or nothing.
+  const melaPhotos = pr => pr.melaPage.photos.filter(p => pr.portfolio.some(x => x.id === p.id && (p.img ? x.img === p.img : true))); // a photo the student has deleted is gone here too
+  const melaSchool = sch => ({ name: sch.name, studio: sch.studio, color: sch.color, initials: sch.initials, melaDate: sch.melaDate });
+  const melaAt = new Map(); // code -> [student id, project id], found once and checked on every use
+  function melaFind(code) {
+    const at = c => { const st = user(c?.[0]), pr = st && mem.progress.get(st.id)?.[c[1]]; return pr?.melaPage?.code === code ? { st, pid: c[1], pr } : null; };
+    let hit = at(melaAt.get(code));
+    if (!hit) for (const [id, w] of mem.progress) { const pid = Object.keys(w).find(p => w[p]?.melaPage?.code === code); if (pid) { melaAt.set(code, [id, pid]); hit = at([id, pid]); break; } }
+    return hit && melaLive(hit.st, hit.pr) ? hit : null;
+  }
+  function melaPublic(code) {
+    if (!/^[A-Z2-9]{10}$/.test(code)) return null;
+    const hit = melaFind(code);
+    if (hit) {
+      const { st, pid, pr } = hit, sch = school(st.schoolId), sec = sch.sections.find(s => s.id === st.sectionId), p = pr.melaPage;
+      return { kind: 'page', code, pid, name: firstName(st.name), grade: sec?.grade || +pid[1], school: melaSchool(sch), made: p.made, learnt: p.learnt, ask: p.ask,
+        photos: melaPhotos(pr).map(x => ({ id: x.id, ...(x.img ? {} : { art: x.art }), title: x.title, text: x.text })), stall: (sec && stallCodes()[`${sec.id}|${pid}`]) || null };
+    }
+    const key = Object.entries(stallCodes()).find(([, c]) => c === code)?.[0];
+    if (!key) return null;
+    const [secId, pid] = key.split('|'), sch = [...mem.schools.values()].find(s => s.sections.some(x => x.id === secId)), sec = sch?.sections.find(x => x.id === secId);
+    if (!melaOpen(sch)) return null;
+    const pages = studentsOf(sch.id, secId).map(st => ({ st, pr: mem.progress.get(st.id)?.[pid] })).filter(x => melaLive(x.st, x.pr))
+      .map(({ st, pr }) => { const ph = melaPhotos(pr)[0]; return { code: pr.melaPage.code, name: firstName(st.name), made: pr.melaPage.made.slice(0, 140), photo: ph ? { id: ph.id, ...(ph.img ? {} : { art: ph.art }) } : null }; })
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return { kind: 'stall', code, pid, grade: sec.grade, section: sec.name, school: melaSchool(sch), pages };
+  }
+  function melaPhoto(code, itemId) {
+    const hit = melaFind(code), p = hit && melaPhotos(hit.pr).find(x => x.id === itemId && x.img), id = p?.img.slice(6), rec = id && mem.photos.get(id);
+    return rec && rec.studentId === hit.st.id ? { id, ...rec } : null;
   }
 
   function removeUser(t) {
@@ -713,11 +798,12 @@ export function createLogic(db, { adminPassword = 'Qwerty@21', demoPassword = 'S
   async function resetAll() {
     db.wipe();
     db.meta.set('schoolIds', '[]');
+    db.meta.set('melaStalls', '{}');
     db.meta.set('createdAt', Date.now());
     await ensureAdmin();
     await ensureDemo();
     return user('u_admin');
   }
 
-  return { ensureAdmin, ensureDemo, migrate, movePhotos, prunePhotos, photoFor, startSession, actorFrom, snapshot, applyChanges, signUp, publicSchools, familyLookup, loginTaken, login, changeOwnPassword, linkChild, manageSchoolIds, resetAll, user, manages, ROLES };
+  return { ensureAdmin, ensureDemo, migrate, movePhotos, prunePhotos, photoFor, melaAction, melaPublic, melaPhoto, startSession, actorFrom, snapshot, applyChanges, signUp, publicSchools, familyLookup, loginTaken, login, changeOwnPassword, linkChild, manageSchoolIds, resetAll, user, manages, ROLES };
 }

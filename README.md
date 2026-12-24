@@ -105,6 +105,8 @@ ask their device for reduced motion.
     up to 4 photos of their own work, each with a caption.
   - A 10-question quiz per project with instant feedback.
   - A portfolio for notes and photos.
+  - A **Mela page** for each project: what they made, what they learnt, a question
+    visitors can ask, and chosen photos, with a live preview (see Kaushal Mela pages).
   - Scores in the five CBSE parts, viva practice questions, badges and a Mela
     countdown.
 - **Teacher** (new): only the sections the teacher is assigned to.
@@ -329,6 +331,27 @@ Updates: `sudo bash /opt/vinclab/deploy/update.sh`.
 
 Any static host (GitHub Pages, Netlify, Cloudflare Pages, S3) still works for a
 browser-only preview.
+
+### Kaushal Mela pages
+At the Mela, visitors scan a QR code and see a child's work on their phone, without a login.
+
+1. The **student** writes the page (project → Mela page) and sends it to the teacher.
+2. The **teacher or school** checks it (Kaushal Mela in the menu), then approves it or sends it
+   back with a note. Only the approved copy is public; later edits need a new approval.
+3. They print **QR cards** (8 to an A4 page) and a **stall poster**, whose code lists every
+   approved page of that class and project. A code never changes, so printed cards keep working.
+
+What keeps children safe:
+- Visitors get only the first name, grade, school and the approved words and photos: no
+  surname, marks, teacher or contact details. The stall page also names the section.
+- A parent can keep a page private at any time; staff cannot override it. The student and staff
+  can hide a page too, and a photo the student deletes also leaves the page.
+- Codes are 10 random characters. Pages ask search engines not to list them, and close
+  30 days after the Mela date in the Year plan.
+
+QR codes are drawn in the browser (`assets/js/app/qr.js`); no outside service is used. In the
+sales demo the codes open sample pages on any phone. In the browser-only mode, pages open only in
+the browser where they were made.
 
 ## Before going live
 - **Server**: done (`server/`, `DEPLOY.md`): server-side logins with scrypt

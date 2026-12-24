@@ -53,6 +53,7 @@ export function buildDemo() {
     initials: 'VD', color: '#1F6F66', city: say('Bengaluru', 'बेंगलुरु'), board: 'CBSE', plan: 'Standard', seats: 200, active: true, createdAt: now - 200 * DAY,
     melaDate: new Date(now + 40 * DAY).toISOString().slice(0, 10), joinCode: 'VD-DEMO', studentCode: 'VD-DEM2', regCode: 'VL-DEMO22', sections: [],
   };
+  const stalls = {};
   const coord = say('Rekha Kulkarni', 'रेखा कुलकर्णी'), t1 = say('Anjali Menon', 'अंजलि मेनन'), t2 = say('Vikram Rathore', 'विक्रम राठौर');
   const base = { schoolId: sch.id, createdAt: now - 190 * DAY };
   const users = [
@@ -106,6 +107,13 @@ export function buildDemo() {
         }
         const last = at(done - 1);
         for (let j = 0; j < Math.min(done, star ? 5 : 1 + Math.floor(r() * 4)); j++) pr.portfolio.push({ id: `pf_${id}_${pi}_${j}`, kind: 'photo', art: p.art, title: p.activities[j].title, text: pick(NOTES), at: at(j), act: p.activities[j].n });
+        // Mela pages: finished projects are live, one of the opened students' pages waits to be checked.
+        if (done === total && !away) {
+          const acts = p.activities, best = acts[acts.length - 1].title, at0 = now - 3 * DAY;
+          pr.mela = { made: t('Our group finished all {n} activities of this project. The part I am proudest of is “{best}”. Come and see it on our table!', { n: total, best }), learnt: NOTES[(i + pi) % NOTES.length], ask: t('What went wrong the first time, and how did you fix it?'), photos: pr.portfolio.slice(-4).map(x => x.id), ready: true, at: at0 };
+          if (!(pi === 1 && star)) pr.melaPage = { on: true, code: `demo.${id}.${pid}`, at: now - 2 * DAY, by: teacher, ver: at0, made: pr.mela.made, learnt: pr.mela.learnt, ask: pr.mela.ask, photos: pr.mela.photos.map(x => pr.portfolio.find(y => y.id === x)).map(x => ({ id: x.id, art: x.art, title: x.title, text: x.text })) };
+          stalls[`${c.id}|${pid}`] = `demo.${c.id}.${pid}`;
+        }
         if (done < total) { if (star) pr.feedback.push({ at: last - DAY, by: teacher, text: PRAISE[2] }); progress[id][pid] = pr; return; }
         // Finished: the quiz, then (for most) the teacher's marks.
         for (let q = 0; q < (r() < .4 ? 2 : 1); q++) {
@@ -130,6 +138,6 @@ export function buildDemo() {
   users.push({ ...base, id: 'dm_par', role: 'parent', name: say('Neha Sharma', 'नेहा शर्मा'), login: 'demo.parent', relation: 'Mother', phone: '98000 00000', childIds: ['dm_8a_1', 'dm_6a_1'] });
   for (const id of ['dm_8a_1', 'dm_6a_1']) users.find(u => u.id === id).parentId = 'dm_par';
   log.sort((a, b) => b.at - a.at);
-  return { schools: [sch], users, progress, log: log.slice(0, 60) };
+  return { schools: [sch], users, progress, stalls, log: log.slice(0, 60) };
 }
 export const demoGrades = Object.keys(COURSES).map(Number);
