@@ -5,6 +5,8 @@
 #   vinclab-YYYYMMDD-HHMMSS.dump     native PostgreSQL backup (pg_dump), when VINC Lab has its
 #                                    own database container; restore with pg_restore
 #   vinclab-YYYYMMDD-HHMMSS.json.gz  the app's own export; restore with server/restore.js
+# Students' photos are not repeated in those files: server/backup.js copies each photo once to
+# backups/photos/, and the app puts them back by itself after a restore.
 # Then deletes old backups: everything from the last 48 hours is kept, then the newest backup of
 # each day for 30 days (change with BACKUP_KEEP_HOURS / BACKUP_KEEP_DAYS in .env).
 #
@@ -32,7 +34,7 @@ stamp=$(date -u +%Y%m%d-%H%M%S)
 if running "$DB_SERVICE"; then
   part="backups/.vinclab-$stamp.dump.part"
   # shellcheck disable=SC2016  # the variables are expanded inside the database container
-  if docker compose exec -T "$DB_SERVICE" sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' >"$part"; then
+  if docker compose exec -T "$DB_SERVICE" sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc --exclude-table-data=photo_data' >"$part"; then
     chown "$APP_UID:$APP_UID" "$part"
     chmod 600 "$part"
     mv "$part" "backups/vinclab-$stamp.dump"

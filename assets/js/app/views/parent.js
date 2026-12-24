@@ -3,7 +3,8 @@ import { FORMS, WEIGHTS, projectById } from '../../data/courses.js';
 import { db, school, section, childrenOf, projectsFor, lastActive } from '../store.js';
 import { projectScore, nextActivity, yearSummary, band } from '../scoring.js';
 import { esc, icon, art, ring, bar, fmtDate, timeAgo, daysUntil, FORM_COLOR, PART_COLOR } from '../ui.js';
-import { gallery, badges } from './student.js';
+import { gallery, badges, bindViews } from './student.js';
+import { photoStrip, bindStrip, isPhoto } from '../photos.js';
 import { certsSection, bindCerts } from './certificates.js';
 import { t } from '../../i18n.js';
 
@@ -54,6 +55,8 @@ function overview(ctx, kid, { ids, prog, year, sch }) {
   const sec = section(sch, kid.sectionId);
   const bs = badges(kid).filter(b => b.got);
   const last = lastActive(kid.id);
+  const all = ids.flatMap(id => (prog[id]?.portfolio || []).filter(isPhoto).map(x => ({ ...x, project: projectById(id).title }))).sort((a, b) => b.at - a.at);
+  const pics = all.slice(0, 6);
   return {
     title: t("{name}'s overview", { name: first }), nav: '',
     html: `
@@ -68,6 +71,8 @@ function overview(ctx, kid, { ids, prog, year, sch }) {
       </div>
       <div class="hc-ring">${ring(year.activityPct, { size: 150, stroke: 14, sub: t('of the year') })}</div>
     </section>
+    <section class="card latest-work"><div class="card-head"><h2 class="h-card">${icon('camera')} ${t("{name}'s latest work", { name: esc(first) })}</h2>${all.length ? `<a class="btn btn-ghost btn-sm" href="#/parent/work">${t('See all ({n})', { n: all.length })}</a>` : ''}</div>
+      ${pics.length ? photoStrip(pics) : `<p class="muted">${t('No photos yet. {name} can add photos of their work from any activity.', { name: esc(first) })}</p>`}</section>
     <h2 class="h-sec">${t('Projects')}</h2>
     <div class="ptiles">${ids.map(id => {
       const p = projectById(id), sc = projectScore(prog[id], id), nx = nextActivity(prog[id], id);
@@ -88,6 +93,7 @@ function overview(ctx, kid, { ids, prog, year, sch }) {
       </section>
     </div>
     <section class="card mela-card"><div><h2 class="h-card">${icon('star')} ${t('Kaushal Mela')}</h2><p>${t("The school's skill fair, where {name} will show their projects to families. Save the date: <b>{date}</b>.", { name: esc(first), date: fmtDate(new Date(`${sch.melaDate}T09:00:00`).getTime(), { day: 'numeric', month: 'long', year: 'numeric' }) })}</p></div><b class="mela-days">${Math.max(0, daysUntil(sch.melaDate))}<small>${t('days to go')}</small></b></section>`,
+    mount(el) { bindStrip(el, pics); },
   };
 }
 
@@ -99,6 +105,7 @@ function work(kid, { ids, prog }) {
     html: `<h2 class="h-sec">${t('Portfolio')}</h2>${gallery(items, null, false)}
       <h2 class="h-sec">${t('Activity reflections')}</h2>
       <section class="card"><ul class="timeline-list">${acts.map(a => `<li class="f-${a.project.form}"><span class="dot"></span><div><b>${esc(a.title)}</b><small class="muted">${esc(a.project.title)} · ${fmtDate(a.at)}</small>${a.note ? `<p>“${esc(a.note)}”</p>` : ''}</div></li>`).join('') || `<li class="muted">${t('Nothing yet.')}</li>`}</ul></section>`,
+    mount(el) { bindViews(el, items); },
   };
 }
 

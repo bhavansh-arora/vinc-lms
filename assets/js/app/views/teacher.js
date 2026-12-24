@@ -5,7 +5,8 @@ import { projectScore, yearSummary, band } from '../scoring.js';
 import { $, $$, esc, icon, art, ring, bar, timeAgo, toast, modal, FORM_COLOR } from '../ui.js';
 import { loadLessons, lessonsFor, lessonOf, launchLab, LAB_KIND } from './activity.js';
 import { t, tx } from '../../i18n.js';
-import { stats, secLabel, heatmap, markTable, bindMark, studentDetail, currentProject, quizAnalysis, rubricAnalysis, rubricBars, quizBars, INACTIVE_DAYS, codeCard, bindCodeCards } from './shared.js';
+import { stats, secLabel, heatmap, markTable, bindMark, studentDetail, currentProject, quizAnalysis, rubricAnalysis, rubricBars, quizBars, INACTIVE_DAYS, codeCard, bindCodeCards, latestWork } from './shared.js';
+import { photoStrip, bindStrip } from '../photos.js';
 
 const myGrades = me => [...new Set(sectionsOf(me).map(s => s.grade))];
 
@@ -55,6 +56,7 @@ function overview(ctx) {
   const S = stats(allKids);
   const attentionAll = secs.flatMap(s => needsAttention(s, studentsOf(sch.id, s.id)));
   const attention = attentionAll.slice(0, 6);
+  const pics = latestWork(allKids);
   const ids = new Set(allKids.map(k => k.name));
   const feed = db().log.filter(l => l.schoolId === sch.id && ids.has(l.who)).slice(0, 8);
   return {
@@ -79,6 +81,7 @@ function overview(ctx) {
           : `<p>${t('All activities in {title} are taught. Time for the quiz and vivas.', { title: esc(P.title) })}</p><a class="btn btn-brand btn-sm" href="#/teacher/mark">${t('Mark vivas')}</a>`}
       </section>`;
     }).join('')}</div>
+    ${pics.length ? `<section class="card latest-work"><h2 class="h-card">${icon('camera')} ${t('Latest work from your students')}</h2>${photoStrip(pics)}</section>` : ''}
     <h2 class="h-sec">${t('Your grades')}</h2>
     <div class="grade-cards">${myGrades(me).map(g => {
       const gs = secs.filter(s => s.grade === g); const gk = gs.flatMap(s => studentsOf(sch.id, s.id)); const st = stats(gk);
@@ -95,7 +98,7 @@ function overview(ctx) {
         <ul class="feed compact">${feed.map(f => `<li><b>${esc(f.who)}</b> ${esc(tx(f.what))} <small class="muted">${timeAgo(f.at)}</small></li>`).join('') || `<li class="muted">${t('Nothing yet.')}</li>`}</ul>
       </section>
     </div>`,
-    mount(el) { bindTaught(el, ctx); },
+    mount(el) { bindTaught(el, ctx); bindStrip(el, pics); },
   };
 }
 
@@ -230,7 +233,7 @@ function mark(ctx) {
   const pid = Object.values(sec.projects).includes(state.markProj) ? state.markProj : currentProject(sec, kids);
   return {
     title: t('Mark work'), nav: 'mark',
-    html: `<p class="lead-in">${t('Quizzes and activity books mark themselves. Tap a name to mark the viva, observation and portfolio rubrics; the viva questions are inside.')}</p>
+    html: `<p class="lead-in">${t('Quizzes and activity books mark themselves. Tap a name to see the student\'s photos, reflections and records and mark the viva, observation and portfolio; the viva questions are inside.')}</p>
     <div class="toolbar">
       <label class="sel"><span class="sr-only">${t('Section')}</span><select id="m-sec">${secs.map(s => `<option value="${s.id}" ${s.id === sec.id ? 'selected' : ''}>${esc(secLabel(s))}</option>`).join('')}</select></label>
       <label class="sel"><span class="sr-only">${t('Project')}</span><select id="m-proj">${Object.values(sec.projects).map(id => `<option value="${id}" ${id === pid ? 'selected' : ''}>${esc(projectById(id).title)}</option>`).join('')}</select></label>

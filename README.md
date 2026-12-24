@@ -101,7 +101,8 @@ ask their device for reduced motion.
 - **Student**:
   - The three projects their section is doing.
   - Activities, each with a full lesson inside the portal (no need to switch to
-    the textbook) and a virtual lab to play, plus a written reflection.
+    the textbook) and a virtual lab to play, plus a written reflection and
+    up to 4 photos of their own work, each with a caption.
   - A 10-question quiz per project with instant feedback.
   - A portfolio for notes and photos.
   - Scores in the five CBSE parts, viva practice questions, badges and a Mela
@@ -117,8 +118,11 @@ ask their device for reduced motion.
   - Lesson plans: each project split into double-period sessions and weeks, with
     a "taught" checkbox, class completion per activity, materials, safety and
     viva questions. Printable.
-  - Mark work and My students, limited to the teacher's sections.
-- **Parent**: a switcher for families with more than one child, then the child's progress, the last two weeks of work and reflections,
+  - Mark work and My students, limited to the teacher's sections. The marking
+    window shows the student's photos, reflections and record tables, activity by
+    activity, beside the rubrics (schools use the same window).
+  - The newest photos from the class on My classes and on each student's page.
+- **Parent**: a switcher for families with more than one child, then the child's newest photos, progress, the last two weeks of work and reflections,
   portfolio, scores, teacher feedback and things to try at home.
 - **School**:
   - Overview across Grades 6–8 with a grade filter, grade cards and a progress
@@ -332,9 +336,10 @@ browser-only preview.
   The browser-only mode is for previews only: there, passwords are checked in
   the browser and protect nothing on a shared computer.
 - **Admin password**: change `Qwerty@21` after the first login on the server.
-- **Photos**: portfolio photos are stored inside the database (shrunk to about
-  560 px). With many schools, moving them to file storage would keep the
-  database small.
+- **Photos**: photos are shrunk in the browser to about 1100 px and kept in their own
+  database table, apart from the student's other work. They are sent only when
+  someone who may see that student opens them, and each is backed up once
+  (`DEPLOY.md`, Backups). The browser-only mode keeps them in the browser at 560 px.
 - **Pilot form**: requests go to info@vinc-lab.com through FormSubmit.
   The first submission sends an activation email that must be confirmed once.
 - **Content**: project titles, page numbers and periods follow the 2026–27

@@ -2,7 +2,8 @@
 import { FORMS, WEIGHTS, projectById, projectsOfGrade } from '../../data/courses.js';
 import { db, save, saveWork, school, section, projectsFor, progress, log, uid, gradeOf } from '../store.js';
 import { projectScore, nextActivity, yearSummary, band, PORTFOLIO_TARGET } from '../scoring.js';
-import { $, $$, esc, icon, art, ring, bar, fmtDate, timeAgo, daysUntil, toast, confetti, resizeImage, modal, FORM_COLOR, FORM_SOFT, PART_COLOR } from '../ui.js';
+import { isPhoto, picture, readPhoto, titleOf, viewPhoto } from '../photos.js';
+import { $, $$, esc, icon, art, ring, bar, fmtDate, timeAgo, daysUntil, toast, confetti, modal, FORM_COLOR, FORM_SOFT, PART_COLOR } from '../ui.js';
 import { t } from '../../i18n.js';
 import { certsPage } from './certificates.js';
 import { activityPage, loadLessons, lessonsFor, lessonOf, LAB_KIND, starsHtml } from './activity.js';
@@ -279,7 +280,7 @@ function portfolioTab(ctx, p, pr) {
           <input id="pf-title" maxlength="80" required placeholder="${t('e.g. Our balloon car on test day')}">
           <label for="pf-text">${t('Note')} <span class="muted">${t('(optional)')}</span></label>
           <textarea id="pf-text" rows="2" maxlength="400" placeholder="${t('What does this show?')}"></textarea>
-          <label class="file"><input type="file" id="pf-file" accept="image/*" capture="environment"><span>${icon('upload')} <span id="pf-fname">${t('Add a photo (optional)')}</span></span></label>
+          <label class="file"><input type="file" id="pf-file" accept="image/*"><span>${icon('upload')} <span id="pf-fname">${t('Add a photo (optional)')}</span></span></label>
           <button class="btn btn-brand" type="submit">${t('Save to portfolio')}</button>
         </form>
       </section>
@@ -288,7 +289,7 @@ function portfolioTab(ctx, p, pr) {
       let img = null;
       $('#pf-file', el).addEventListener('change', async e => {
         const f = e.target.files[0]; if (!f) return;
-        try { img = await resizeImage(f); $('#pf-fname', el).textContent = f.name; } catch (err) { toast(err.message, 'bad'); }
+        try { img = await readPhoto(f); $('#pf-fname', el).textContent = f.name; } catch (err) { toast(err.message, 'bad'); }
       });
       $('#pf-form', el).addEventListener('submit', e => {
         e.preventDefault();
@@ -300,7 +301,7 @@ function portfolioTab(ctx, p, pr) {
         toast(t('Added to your portfolio.'));
         ctx.rerender();
       });
-      bindGallery(el, ctx, [pr]);
+      bindGallery(el, ctx, [pr]); bindViews(el, pr.portfolio);
     },
   };
 }
@@ -308,13 +309,17 @@ function portfolioTab(ctx, p, pr) {
 export function gallery(items, p, canDelete) {
   if (!items.length) return `<p class="empty-note">${t('Nothing here yet.')}</p>`;
   return `<div class="gallery">${[...items].sort((a, b) => b.at - a.at).map(it => `
-    <figure class="pf ${it.kind}" data-id="${it.id}">
-      <div class="pf-media ${p ? `f-${p.form}` : ''}">${it.img ? `<img src="${it.img}" alt="${esc(it.title)}" loading="lazy">` : it.art ? art(it.art) : `<span class="pf-note">${icon('book')}</span>`}</div>
-      <figcaption><b>${esc(it.title)}</b>${it.text ? `<small>${esc(it.text)}</small>` : ''}<small class="muted">${fmtDate(it.at)}${it.project ? ` · ${esc(it.project)}` : ''}</small></figcaption>
-      ${canDelete ? `<button class="icon-btn del" data-del="${it.id}" aria-label="${t('Remove {title}', { title: esc(it.title) })}">${icon('close')}</button>` : ''}
+    <figure class="pf ${esc(it.kind)}" data-id="${esc(it.id)}">
+      <button type="button" class="pf-media ${p ? `f-${p.form}` : ''}" ${isPhoto(it) ? `data-view="${esc(it.id)}" aria-label="${t('Open the photo: {title}', { title: esc(titleOf(it)) })}"` : 'disabled'}>${picture(it)}</button>
+      <figcaption><b>${esc(titleOf(it))}</b>${it.text ? `<small>${esc(it.text)}</small>` : ''}<small class="muted">${fmtDate(it.at)}${it.project ? ` · ${esc(it.project)}` : ''}</small></figcaption>
+      ${canDelete ? `<button class="icon-btn del" data-del="${esc(it.id)}" aria-label="${t('Remove {title}', { title: esc(titleOf(it)) })}">${icon('close')}</button>` : ''}
     </figure>`).join('')}</div>`;
 }
 
+export function bindViews(el, items) {
+  const pics = [...items].sort((a, b) => b.at - a.at).filter(isPhoto);
+  $$('[data-view]', el).forEach(b => b.addEventListener('click', () => viewPhoto(pics, Math.max(0, pics.findIndex(x => x.id === b.dataset.view)))));
+}
 function bindGallery(el, ctx, progList) {
   $$('[data-del]', el).forEach(b => b.addEventListener('click', () => {
     if (!confirm(t('Remove this item from your portfolio?'))) return;
@@ -354,6 +359,7 @@ function portfolioPage(ctx) {
     html: `<p class="lead-in">${t("Everything you have added across your projects. Your portfolio is 10% of each project's score and the heart of your Kaushal Mela display.")}</p>
       <div class="chips pf-filter">${ids.map(id => { const p = projectById(id); return `<a class="chip f-${p.form}" href="#/student/p/${id}/portfolio">${icon('plus')} ${t('Add to {project}', { project: esc(p.title) })}</a>`; }).join('')}</div>
       ${gallery(items, null, false)}`,
+    mount(el) { bindViews(el, items); },
   };
 }
 

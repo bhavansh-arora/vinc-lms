@@ -14,6 +14,7 @@ const PORT = +(process.env.PORT || 3100);
 const HOST = process.env.HOST || '127.0.0.1';
 const SITE_DIR = resolve(process.env.SITE_DIR || ROOT);
 const TRUST_PROXY = process.env.TRUST_PROXY !== '0';
+const BACKUP_DIR = resolve(process.env.BACKUP_DIR || join(ROOT, 'backups'));
 const VERSION = '1';
 
 const db = await openDb(process.env.DATABASE_URL);
@@ -21,8 +22,15 @@ const logic = createLogic(db, { adminPassword: process.env.ADMIN_PASSWORD || 'Qw
 await logic.ensureAdmin();
 await logic.ensureDemo();
 await logic.migrate();
+// After a database restore the pictures themselves come back from the backup folder.
+for (const id of await db.photo.missing()) {
+  const data = await readFile(join(BACKUP_DIR, 'photos', id)).catch(() => readFile(join(BACKUP_DIR, 'photos', 'deleted', id))).catch(() => null);
+  if (data) await db.photo.fill(id, data); else console.error(`Photo ${id} is missing and is not in the backups.`);
+}
+await logic.movePhotos();
+await logic.prunePhotos();
 db.session.prune(60 * 86400000);
-setInterval(() => { db.session.prune(60 * 86400000); db.trimLog(); }, 6 * 3600000).unref();
+setInterval(() => { db.session.prune(60 * 86400000); db.trimLog(); logic.prunePhotos().catch(e => console.error('Removing old photos failed:', e.message)); }, 6 * 3600000).unref();
 
 /* ---------- Rate limits (logins, sign-ups and code lookups) ---------- */
 const hits = new Map();
@@ -117,6 +125,13 @@ async function api(req, res, path, url) {
     const fresh = logic.actorFrom(tokenOf(req));
     if (!fresh) return err(res, 401, 'Your account is no longer available.');
     return send(res, 200, { errors, me: fresh.u.id, data: logic.snapshot(fresh) });
+  }
+  if (path.startsWith('/api/photo/') && method === 'GET') {
+    if (!needAuth()) return;
+    const p = logic.photoFor(actor, path.slice('/api/photo/'.length));
+    const data = p && await db.photo.data(p.id);
+    if (!data) return err(res, 404, 'That photo is not available.');
+    return send(res, 200, data, { 'Content-Type': p.mime, 'Content-Length': data.length }); // never cached on shared computers
   }
   if (path === '/api/password' && method === 'POST') {
     if (!needAuth()) return;

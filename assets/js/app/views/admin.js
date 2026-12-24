@@ -257,7 +257,7 @@ function settings(ctx) {
         <div class="btn-row"><button class="btn btn-ghost" id="export">${icon('download')} ${t('Export data (JSON)')}</button><button class="btn btn-ghost danger" id="reset">${t('Delete all data')}</button></div>
       </section>
       <section class="card"><h2 class="h-card">${icon('shield')} ${isRemote() ? t('Security') : t('Going live')}</h2>
-        ${isRemote() ? `<ul><li>${t('Passwords are checked on the server and stored only as scrypt hashes')}</li><li>${t('Each person receives only the data their role allows')}</li><li>${t('Logins are rate-limited against guessing')}</li></ul><p class="muted small">${t('Next ideas: parent sign-in by phone OTP, photo storage outside the database, CBSE-ready mark sheets.')}</p>`
+        ${isRemote() ? `<ul><li>${t('Passwords are checked on the server and stored only as scrypt hashes')}</li><li>${t('Each person receives only the data their role allows')}</li><li>${t('Logins are rate-limited against guessing')}</li></ul><p class="muted small">${t('Next ideas: parent sign-in by phone OTP, CBSE-ready mark sheets.')}</p>`
           : `<ul><li>${t('Server-side logins (this preview checks passwords in the browser)')}</li><li>${t('Parent sign-in by phone OTP')}</li><li>${t('Photo storage for portfolios')}</li><li>${t('CBSE-ready mark sheets per section')}</li></ul><p class="muted small">${t('The data shapes used here (schools, users, progress, log) map one-to-one onto the hosted version.')}</p>`}
       </section>
     </div>`,

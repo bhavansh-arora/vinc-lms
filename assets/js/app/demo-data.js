@@ -105,7 +105,7 @@ export function buildDemo() {
           if (when > now - 6 * DAY) log.push({ at: when, who: st.name, what: `completed "${a.title}"`, schoolId: sch.id });
         }
         const last = at(done - 1);
-        for (let j = 0; j < Math.min(done, star ? 5 : 1 + Math.floor(r() * 4)); j++) pr.portfolio.push({ id: `pf_${id}_${pi}_${j}`, kind: 'photo', art: p.art, title: p.activities[j].title, text: pick(NOTES), at: at(j) });
+        for (let j = 0; j < Math.min(done, star ? 5 : 1 + Math.floor(r() * 4)); j++) pr.portfolio.push({ id: `pf_${id}_${pi}_${j}`, kind: 'photo', art: p.art, title: p.activities[j].title, text: pick(NOTES), at: at(j), act: p.activities[j].n });
         if (done < total) { if (star) pr.feedback.push({ at: last - DAY, by: teacher, text: PRAISE[2] }); progress[id][pid] = pr; return; }
         // Finished: the quiz, then (for most) the teacher's marks.
         for (let q = 0; q < (r() < .4 ? 2 : 1); q++) {

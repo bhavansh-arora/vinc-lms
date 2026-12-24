@@ -3,8 +3,10 @@ import { WEIGHTS, VIVA_RUBRIC, OBSERVATION_RUBRIC, RUBRIC_LEVELS, LEARNING_OUTCO
 import { db, save, school, section, progress, projectsFor, lastActive, log, user, parentsOf, syncNow, newJoinCode } from '../store.js';
 import { passwordModal, deleteModal, addPersonModal } from './accounts.js';
 import { projectScore, yearSummary, band } from '../scoring.js';
-import { $, $$, esc, icon, art, ring, bar, timeAgo, toast, modal, credsHtml, bindCopy, PART_COLOR, FORM_COLOR } from '../ui.js';
+import { $, $$, esc, icon, art, ring, bar, timeAgo, fmtDate, toast, modal, credsHtml, bindCopy, PART_COLOR, FORM_COLOR } from '../ui.js';
 import { certsSection, bindCerts } from './certificates.js';
+import { photoStrip, bindStrip, isPhoto } from '../photos.js';
+import { loadLessons, lessonOf } from './activity.js';
 import { t } from '../../i18n.js';
 
 export const secLabel = s => s ? t('Grade {g} · {name}', { g: s.grade, name: s.name }) : '';
@@ -114,11 +116,41 @@ function rubricRows(rubric, marks, name) {
     <div class="levels">${RUBRIC_LEVELS.map((l, i) => `<label><input type="radio" name="${name}-${r.key}" value="${i + 1}" ${marks?.[r.key] === i + 1 ? 'checked' : ''}><span>${i + 1}<small>${l}</small></span></label>`).join('')}</div></fieldset>`).join('');
 }
 
+// The newest photos of some students, at most `each` per student.
+export function latestWork(students, { max = 6, each = 2, names = true } = {}) {
+  return students.flatMap(s => Object.entries(db().progress[s.id] || {})
+    .flatMap(([pid, pr]) => (pr.portfolio || []).filter(isPhoto).map(x => ({ ...x, project: projectById(pid)?.title, ...(names ? { who: s.name } : {}) })))
+    .sort((a, b) => b.at - a.at).slice(0, each)).sort((a, b) => b.at - a.at).slice(0, max);
+}
+
+// What a student has made and written in one project, activity by activity, for the person marking it.
+async function drawWork(host, stu, pid) {
+  const P = projectById(pid), pr = progress(stu.id, pid);
+  await loadLessons(pid);
+  if (!host.isConnected) return;
+  const pics = (pr?.portfolio || []).filter(isPhoto).map(x => ({ ...x, project: P.title }));
+  const parts = P.activities.map(a => ({
+    a, st: pr?.acts?.[a.n], photos: pics.filter(x => x.act === a.n),
+    rows: (pr?.records?.[a.n] || []).filter(r => r?.some(v => v)), cols: lessonOf(pid, a.n)?.record?.cols || [],
+  })).filter(x => x.st?.note || x.photos.length || x.rows.length);
+  const other = [...(pr?.portfolio || [])].filter(x => !P.activities.some(a => a.n === x.act));
+  const loose = other.filter(isPhoto), notes = other.filter(x => !isPhoto(x));
+  if (!parts.length && !other.length) { host.innerHTML = `<p class="empty-note">${t('{name} has not added any photos, reflections or records to this project yet.', { name: esc(stu.name.split(' ')[0]) })}</p>`; return; }
+  host.innerHTML = `${parts.map((x, i) => `<article class="wk" data-wk="${i}"><header><span class="act-n sm">${x.a.n}</span><b>${esc(x.a.title)}</b>${x.st?.done ? `<small class="muted">${fmtDate(x.st.at)}</small>` : ''}</header>
+      ${x.photos.length ? photoStrip(x.photos, 'small') : ''}
+      ${x.st?.note ? `<blockquote>${esc(x.st.note)}</blockquote>` : ''}
+      ${x.rows.length ? `<details><summary>${t(x.rows.length === 1 ? 'Record table: {n} row' : 'Record table: {n} rows', { n: x.rows.length })}</summary><div class="rec-wrap"><table class="rec read">${x.cols.length ? `<thead><tr>${x.cols.map(c => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${x.rows.map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>` : ''}
+    </article>`).join('')}
+    ${other.length ? `<article class="wk" data-wk="other"><header><b>${t('More from the portfolio')}</b></header>${loose.length ? photoStrip(loose, 'small') : ''}${notes.map(x => `<blockquote><b>${esc(x.title)}</b>${x.text ? `<br>${esc(x.text)}` : ''}</blockquote>`).join('')}</article>` : ''}`;
+  $$('[data-wk]', host).forEach(el => bindStrip(el, el.dataset.wk === 'other' ? loose : parts[+el.dataset.wk].photos));
+}
+
 export function markModal(ctx, stu, pid) {
   const P = projectById(pid);
   const pr = progress(stu.id, pid, true);
   const d = modal(`<div class="mm-head f-${P.form}"><div class="mini-art">${art(P.art)}</div><div><p class="eyebrow">${t('Grade {g} · {name}', { g: P.grade, name: esc(P.title) })}</p><h2>${esc(stu.name)}</h2></div><button class="icon-btn" data-close aria-label="${t('Close')}">${icon('close')}</button></div>
-    <details class="viva-help"><summary>${icon('mic')} ${t('Viva questions to ask')}</summary><ol>${P.viva.map(v => `<li>${esc(v)}</li>`).join('')}</ol></details>
+    <div class="mm-grid"><details class="mm-work" ${matchMedia('(min-width: 900px)').matches ? 'open' : ''}><summary>${icon('camera')} ${t("{name}'s work", { name: esc(stu.name.split(' ')[0]) })}</summary><div id="mm-work"><p class="muted">${t('Opening the work…')}</p></div></details>
+    <div class="mm-marks"><details class="viva-help"><summary>${icon('mic')} ${t('Viva questions to ask')}</summary><ol>${P.viva.map(v => `<li>${esc(v)}</li>`).join('')}</ol></details>
     <form id="mk">
       <h3>${t('Viva')} <small class="muted">30%</small></h3>${rubricRows(VIVA_RUBRIC, pr.viva, 'v')}
       <h3>${t('Teacher observation')} <small class="muted">20%</small></h3>${rubricRows(OBSERVATION_RUBRIC, pr.obs, 'o')}
@@ -126,7 +158,9 @@ export function markModal(ctx, stu, pid) {
       <h3>${t('Feedback for the student and parents')}</h3>
       <textarea name="fb" rows="3" maxlength="400" placeholder="${t('One thing they did well, one thing to try next.')}"></textarea>
       <div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>${t('Cancel')}</button><button class="btn btn-brand">${t('Save marks')}</button></div>
-    </form>`, { wide: true });
+    </form></div></div>`, { wide: true });
+  d.classList.add('mark-modal');
+  drawWork($('#mm-work', d), stu, pid);
   $('#mk', d).addEventListener('submit', e => {
     e.preventDefault();
     const f = new FormData(e.target);
@@ -146,18 +180,20 @@ export function studentDetail(ctx, s, back) {
   const sch = school(s.schoolId), sec = section(sch, s.sectionId);
   const ids = projectsFor(s); const y = yearSummary(db().progress[s.id], ids);
   const parents = parentsOf(s);
+  const pics = latestWork([s], { max: 8, each: 8, names: false });
   const manage = ctx.me.role === 'school'; // coordinators add and delete; teachers only reset passwords
   return {
     title: s.name,
     html: `<a class="back" href="${back.href}">← ${esc(back.label)}</a>
     <section class="hero-card slim"><div class="hc-copy"><p class="eyebrow">${esc(secLabel(sec))} · ${t('Roll {n}', { n: s.roll })}</p><h2>${esc(s.name)}</h2><p>${parents.length > 1 ? t('Parents') : t('Parent')}: ${parents.length ? parents.map(p => esc(p.name)).join(', ') : '—'} · ${t('Last active {when}', { when: timeAgo(lastActive(s.id)) })}${y.score != null ? ` · ${t('Score so far <b>{score}%</b> ({band})', { score: y.score, band: band(y.score) })}` : ''}</p></div>
       <div class="hc-ring">${ring(y.activityPct, { size: 120, stroke: 12, sub: t('activities') })}</div></section>
+    ${pics.length ? `<section class="card latest-work"><h2 class="h-card">${icon('camera')} ${t('Latest work')}</h2>${photoStrip(pics)}</section>` : ''}
     <div class="score-cards">${ids.map(pid => { const p = projectById(pid), sc = projectScore(progress(s.id, pid), pid); return `<section class="card f-${p.form}">
       <h3 class="h-card"><span class="form-dot"></span>${esc(p.title)}</h3>
       <ul class="parts">${WEIGHTS.map(w => `<li><div class="part-top"><b>${esc(w.label)}</b><span class="muted">${w.weight}%</span><span class="part-val">${sc.parts[w.key] == null ? t('Not yet') : `${sc.parts[w.key]}%`}</span></div>${bar(sc.parts[w.key], PART_COLOR[w.key])}</li>`).join('')}</ul>
       <p class="muted small">${t('Virtual labs: {n} of {total} played · {stars} ★', { n: Object.keys(progress(s.id, pid)?.labs || {}).length, total: p.activities.length, stars: Object.values(progress(s.id, pid)?.labs || {}).reduce((n, l) => n + l.stars, 0) })}</p>
       <div class="total-row"><span>${sc.complete ? t('Score ') : t('Score so far')}</span><b>${sc.score == null ? '—' : `${sc.score}%`}</b><span class="chip">${band(sc.score)}</span></div>
-      <button class="btn btn-brand btn-sm" data-markp="${pid}">${t('Mark this project')}</button></section>`; }).join('')}</div>
+      <button class="btn btn-brand btn-sm" data-markp="${pid}">${t('See the work and mark')}</button></section>`; }).join('')}</div>
     ${certsSection(s)}
     <section class="card logins-card"><h2 class="h-card">${icon('key')} ${t('Logins')}</h2>
       <ul class="login-list">
@@ -168,7 +204,7 @@ export function studentDetail(ctx, s, back) {
       ${manage ? `<div class="manage-row"><button class="btn btn-sm btn-ghost" id="add-par">${icon('plus')} ${t('Add a parent')}</button><button class="btn btn-sm btn-ghost danger" data-del="${s.id}">${icon('trash')} ${t('Delete student')}</button></div>` : ''}
     </section>`,
     mount(el) {
-      bindCerts(el);
+      bindCerts(el); bindStrip(el, pics);
       $$('[data-markp]', el).forEach(b => b.addEventListener('click', () => markModal(ctx, s, b.dataset.markp)));
       $$('[data-reset]', el).forEach(b => b.addEventListener('click', () => passwordModal(ctx, user(b.dataset.reset))));
       $$('[data-del]', el).forEach(b => b.addEventListener('click', () => deleteModal(ctx, user(b.dataset.del), () => { if (!user(s.id)) ctx.go(back.href.slice(1)); else ctx.rerender(); })));

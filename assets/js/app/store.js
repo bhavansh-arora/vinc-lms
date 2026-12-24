@@ -176,6 +176,21 @@ async function http(path, { method = 'GET', body } = {}) {
   return j;
 }
 
+// A student's photo, by its reference ("photo:<id>").
+export async function fetchPhoto(ref) {
+  const r = await fetch(`api/photo/${encodeURIComponent(ref.slice(6))}`, { headers: { Authorization: `Bearer ${session.get()?.token || ''}` }, cache: 'no-store' });
+  if (!r.ok) throw new Error(t('That photo is not available.'));
+  return r.blob();
+}
+// New photos go up inside the student's work and come back as references. Take the references over
+// here first, so that this does not count as a change made by someone else and redraw the page.
+function takePhotoRefs(server, ...copies) {
+  for (const [id, work] of Object.entries(server.progress || {})) for (const [pid, pr] of Object.entries(work)) for (const s of pr.portfolio || []) {
+    if (!s.img?.startsWith?.('photo:')) continue;
+    for (const c of copies) { const it = c.progress?.[id]?.[pid]?.portfolio?.find(x => x.id === s.id); if (it?.img?.startsWith?.('data:')) it.img = s.img; }
+  }
+}
+
 // Start up: find out whether the server is there, and if this tab is logged in, fetch its data.
 export async function boot() {
   try {
@@ -276,6 +291,7 @@ function runSync() {
   const atSend = clone(DB);
   inflight = http('sync', { method: 'POST', body: { changes } }).then(j => {
     const wasOffline = offline; offline = false;
+    takePhotoRefs(j.data, DB, atSend);
     const changed = reconcile(j.data, atSend);
     const errors = (j.errors || []).map(x => ({ ...x, message: tx(x.message) }));
     if (errors.length) notify({ type: 'errors', errors });

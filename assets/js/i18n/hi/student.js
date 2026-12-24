@@ -10,6 +10,21 @@ export const patterns = [
 ];
 
 export default {
+  /* ---------- photos of student work ---------- */
+  'Photos of my work': 'मेरे काम की फ़ोटो',
+  'Show what you made or did. Your teacher and parents can see these.': 'तुमने जो बनाया या किया, वह दिखाओ। तुम्हारे शिक्षक और अभिभावक इन्हें देख सकते हैं।',
+  'Add a photo': 'फ़ोटो जोड़ो',
+  'Up to {n} photos for each activity.': 'हर गतिविधि के लिए {n} तक फ़ोटो जोड़ सकते हो।',
+  'Caption for {title}': '{title} के लिए विवरण',
+  'Caption saved.': 'विवरण सहेजा गया।',
+  'Remove this photo': 'यह फ़ोटो हटाओ',
+  'Open the photo: {title}': 'फ़ोटो खोलें: {title}',
+  "{name}'s latest work": '{name} का नया काम',
+  'See all ({n})': 'सभी देखें ({n})',
+  'No photos yet. {name} can add photos of their work from any activity.': 'अभी कोई फ़ोटो नहीं है। {name} किसी भी गतिविधि से अपने काम की फ़ोटो जोड़ सकते हैं।',
+  'That photo could not be read. Try another one.': 'वह फ़ोटो पढ़ी नहीं जा सकी। दूसरी फ़ोटो आज़माओ।',
+  'That photo is too large. Try a smaller one.': 'वह फ़ोटो बहुत बड़ी है। छोटी फ़ोटो आज़माओ।',
+  'That photo is not available.': 'वह फ़ोटो उपलब्ध नहीं है।',
   // ---- activity.js: lab kinds and the lab ----
   'Sort it': 'छाँटो',
   'Put in order': 'क्रम में लगाओ',

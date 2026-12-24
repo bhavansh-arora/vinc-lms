@@ -11,6 +11,10 @@ PostgreSQL (its own database and role, for example `vinc_lms`). On a VPS it runs
   (`logic.js`). Changed records arrive with the version the sender last saw, so only the fields
   they changed are applied and an older open tab cannot undo someone else's newer change.
 - Wrong passwords are rate-limited (10 per User ID and 100 per network, every 15 minutes).
+- Students' photos are kept apart from their other work, in the `photos` and `photo_data` tables.
+  A portfolio item holds only `photo:<id>`, and `GET /api/photo/<id>` sends the picture to people
+  who may see that student's work. Photos saved inside student records by earlier versions are
+  moved at start-up. JPEG, PNG or WebP, up to 2 MB each and 300 per student.
 - Only the website pages and `assets/` are served; code, scripts and settings files never are.
 
 ## Run locally
@@ -43,6 +47,9 @@ Health check: `GET /api/health` returns `{"ok":true}`.
 node server/backup.js                       # writes BACKUP_DIR/vinclab-YYYYMMDD-HHMMSS.json.gz, then deletes old backups
 node server/restore.js FILE.json.gz --yes   # replaces ALL data with the backup (stop the app first)
 ```
+
+Each photo is copied once to `BACKUP_DIR/photos/`. After a restore the app puts missing photos back
+from there when it starts.
 
 ## Files
 

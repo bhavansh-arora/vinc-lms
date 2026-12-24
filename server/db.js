@@ -1,6 +1,8 @@
 // Storage: PostgreSQL (its own database and role, e.g. vinc_lms) with an in-memory copy of every
 // record. Reads come from memory. Writes are queued while a request runs and then committed to
 // Postgres in one transaction; if a commit fails, the memory copy is reloaded from Postgres.
+// Photos are the exception: memory holds only whose they are, and the picture is read when someone
+// opens it. The pictures sit in their own table (photo_data) so backups can copy each one once.
 import pg from 'pg';
 
 pg.types.setTypeParser(20, v => (v == null ? null : Number(v))); // bigint -> number (timestamps in ms)
@@ -17,6 +19,9 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, by_user TEXT, created_at BIGINT NOT NULL, last_seen BIGINT NOT NULL);
   CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id);
   CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
+  CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, student_id TEXT NOT NULL, mime TEXT NOT NULL, bytes INTEGER NOT NULL, at BIGINT NOT NULL);
+  CREATE INDEX IF NOT EXISTS photos_student ON photos (student_id);
+  CREATE TABLE IF NOT EXISTS photo_data (id TEXT PRIMARY KEY, data BYTEA NOT NULL);
 `;
 
 export async function openDb(url, { log = console } = {}) {
@@ -24,21 +29,23 @@ export async function openDb(url, { log = console } = {}) {
   const pool = new pg.Pool({ connectionString: url, max: 4, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000 });
   pool.on('error', e => log.error('Postgres connection error:', e.message));
   await pool.query(SCHEMA);
+  await pool.query('DELETE FROM photo_data WHERE id NOT IN (SELECT id FROM photos)');
 
-  const mem = { users: new Map(), schools: new Map(), progress: new Map(), log: [], sessions: new Map(), meta: new Map() };
+  const mem = { users: new Map(), schools: new Map(), progress: new Map(), log: [], sessions: new Map(), meta: new Map(), photos: new Map() };
   async function loadAll() {
-    const [u, s, p, l, ss, m] = await Promise.all([
+    const [u, s, p, l, ss, m, ph] = await Promise.all([
       pool.query('SELECT * FROM users'), pool.query('SELECT * FROM schools'), pool.query('SELECT * FROM progress'),
       pool.query('SELECT at, school_id, who, what FROM log ORDER BY at DESC, id DESC LIMIT 5000'),
-      pool.query('SELECT * FROM sessions'), pool.query('SELECT * FROM meta'),
+      pool.query('SELECT * FROM sessions'), pool.query('SELECT * FROM meta'), pool.query('SELECT * FROM photos'),
     ]);
-    mem.users.clear(); mem.schools.clear(); mem.progress.clear(); mem.sessions.clear(); mem.meta.clear();
+    mem.users.clear(); mem.schools.clear(); mem.progress.clear(); mem.sessions.clear(); mem.meta.clear(); mem.photos.clear();
     for (const r of u.rows) mem.users.set(r.id, { ...r.data, _salt: r.pw_salt, _hash: r.pw_hash });
     for (const r of s.rows) mem.schools.set(r.id, r.data);
     for (const r of p.rows) mem.progress.set(r.student_id, r.data);
     mem.log = l.rows.map(r => ({ at: r.at, schoolId: r.school_id, who: r.who, what: r.what }));
     for (const r of ss.rows) mem.sessions.set(r.token_hash, { user_id: r.user_id, by_user: r.by_user, created_at: r.created_at, last_seen: r.last_seen });
     for (const r of m.rows) mem.meta.set(r.k, r.v);
+    for (const r of ph.rows) mem.photos.set(r.id, { studentId: r.student_id, mime: r.mime, bytes: r.bytes, at: r.at });
   }
   await loadAll();
 
@@ -100,7 +107,25 @@ export async function openDb(url, { log = console } = {}) {
     saveSchool(s) { mem.schools.set(s.id, s); q(`INSERT INTO schools (id, data, updated_at) VALUES ($1,$2,$3) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`, [s.id, JSON.stringify(s), now()]); },
     deleteSchool(id) { mem.schools.delete(id); mem.log = mem.log.filter(l => l.schoolId !== id); q('DELETE FROM schools WHERE id = $1', [id]); q('DELETE FROM log WHERE school_id = $1', [id]); },
     saveProgress(studentId, schoolId, p) { mem.progress.set(studentId, p); q(`INSERT INTO progress (student_id, school_id, data, updated_at) VALUES ($1,$2,$3,$4) ON CONFLICT (student_id) DO UPDATE SET school_id = EXCLUDED.school_id, data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`, [studentId, schoolId || null, JSON.stringify(p), now()]); },
-    deleteProgress(id) { mem.progress.delete(id); q('DELETE FROM progress WHERE student_id = $1', [id]); },
+    // Removing a student's work removes their photos with it.
+    deleteProgress(id) {
+      mem.progress.delete(id); q('DELETE FROM progress WHERE student_id = $1', [id]);
+      for (const [pid, p] of mem.photos) if (p.studentId === id) this.photo.del(pid);
+    },
+    photo: {
+      put(id, studentId, mime, data) {
+        if (mem.photos.has(id)) return;
+        const p = { studentId, mime, bytes: data.length, at: now() };
+        mem.photos.set(id, p);
+        q('INSERT INTO photos (id, student_id, mime, bytes, at) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (id) DO NOTHING', [id, studentId, mime, p.bytes, p.at]);
+        q('INSERT INTO photo_data (id, data) VALUES ($1,$2) ON CONFLICT (id) DO NOTHING', [id, data]);
+      },
+      del(id) { mem.photos.delete(id); q('DELETE FROM photos WHERE id = $1', [id]); q('DELETE FROM photo_data WHERE id = $1', [id]); },
+      data: async id => (await pool.query('SELECT data FROM photo_data WHERE id = $1', [id])).rows[0]?.data || null,
+      // After a restore the pictures come back from the backup folder (see backup.js).
+      missing: async () => (await pool.query('SELECT id FROM photos WHERE id NOT IN (SELECT id FROM photo_data)')).rows.map(r => r.id),
+      fill: (id, data) => pool.query('INSERT INTO photo_data (id, data) VALUES ($1,$2) ON CONFLICT (id) DO NOTHING', [id, data]),
+    },
     addLog(entry) {
       const e = { at: +entry.at || now(), schoolId: entry.schoolId || null, who: String(entry.who || '').slice(0, 80), what: String(entry.what || '').slice(0, 300) };
       mem.log.unshift(e); if (mem.log.length > 5000) mem.log.length = 5000;
@@ -120,8 +145,8 @@ export async function openDb(url, { log = console } = {}) {
     },
     // Remove everything (admin "Delete all data").
     wipe() {
-      mem.users.clear(); mem.schools.clear(); mem.progress.clear(); mem.sessions.clear(); mem.log = [];
-      for (const t of ['users', 'schools', 'progress', 'log', 'sessions']) q(`DELETE FROM ${t}`, []);
+      mem.users.clear(); mem.schools.clear(); mem.progress.clear(); mem.sessions.clear(); mem.photos.clear(); mem.log = [];
+      for (const t of ['users', 'schools', 'progress', 'log', 'sessions', 'photos', 'photo_data']) q(`DELETE FROM ${t}`, []);
     },
     pool,
     async close() { await commit().catch(() => {}); await pool.end(); },

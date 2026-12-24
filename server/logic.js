@@ -43,6 +43,7 @@ export function studioName(school) {
 export const initials = name => (name || '').split(/\s+/).filter(w => w && !/^(of|the|and|&)$/i.test(w)).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'S';
 const isoDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const melaDate = () => isoDate(new Date(new Date().getFullYear() + (new Date().getMonth() > 1 ? 1 : 0), 1, 20));
+const PHOTO_BYTES = 2 * 1024 * 1024, PHOTO_MAX = 300; // per photo, per student
 const emptyProgress = () => ({ acts: {}, quiz: [], viva: null, obs: null, portfolio: [], portfolioScore: null, feedback: [] });
 const fail = (field, message, status = 400) => { const e = new Error(message); e.field = field; e.status = status; throw e; };
 
@@ -232,6 +233,14 @@ export function createLogic(db, { adminPassword = 'Qwerty@21', demoPassword = 'S
     if (t.role === 'parent') return (t.childIds || []).some(id => secs.has(user(id)?.sectionId));
     return false;
   };
+  // Whose photos someone may open: the same students whose work snapshot() sends them.
+  const seesWork = (me, st) => {
+    if (!me || !st || st.role !== 'student') return false;
+    if (me.role === 'student') return me.id === st.id;
+    if (me.role === 'parent') return (me.childIds || []).includes(st.id);
+    return marks(me, st);
+  };
+  const photoFor = (actor, id) => { const p = mem.photos.get(id); return p && seesWork(actor.u, user(p.studentId)) ? { id, ...p } : null; };
   const marks = (me, st) => {
     if (!st || st.role !== 'student') return false;
     if (me.role === 'admin') return true;
@@ -422,7 +431,8 @@ export function createLogic(db, { adminPassword = 'Qwerty@21', demoPassword = 'S
             if (f === 'feedback' && Array.isArray(inc.feedback)) {
               const seen = new Set((e.feedback || []).map(x => `${x.at}|${x.text}`));
               e.feedback = [...(e.feedback || []), ...inc.feedback.filter(x => isObj(x) && !seen.has(`${x.at}|${x.text}`)).map(x => ({ at: +x.at || Date.now(), by: str(x.by, 60), text: str(x.text, 600) }))].slice(-50);
-            } else e[f] = inc[f];
+            } else if (f === 'portfolio') e[f] = cleanPortfolio(st.id, inc[f], message => no('progress', st.id, message));
+            else e[f] = inc[f];
           }
           cur[pid] = e;
         }
@@ -464,6 +474,70 @@ export function createLogic(db, { adminPassword = 'Qwerty@21', demoPassword = 'S
     return errors;
   }
   const stripLocal = r => { const o = { ...r }; for (const k of ['_pw', '_base', 'pw', 'pwTemp', 'lastLogin', 'createdAt']) delete o[k]; return o; };
+
+  /* ----- Photos -----
+     Browsers send a new photo inside the student's work, as a data: address. It is stored on its own
+     and the work keeps only "photo:<id>". The id comes from the picture itself, so sending the same
+     photo twice (a retry, an older tab) stores it once. */
+  function storePhoto(studentId, dataUrl) {
+    const m = /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+    const data = m && Buffer.from(m[1], 'base64');
+    const mime = !data ? null : data[0] === 0xff && data[1] === 0xd8 ? 'image/jpeg' : data.subarray(1, 4).toString() === 'PNG' ? 'image/png' : data.subarray(8, 12).toString() === 'WEBP' ? 'image/webp' : null;
+    if (!mime) return { error: 'That photo could not be read. Try another one.' };
+    if (data.length > PHOTO_BYTES) return { error: 'That photo is too large. Try a smaller one.' };
+    const id = createHash('sha256').update(studentId).update('|').update(data).digest('base64url').slice(0, 32);
+    if (!mem.photos.has(id)) {
+      let n = 0; for (const p of mem.photos.values()) if (p.studentId === studentId) n++;
+      if (n >= PHOTO_MAX) return { error: 'This student\'s portfolio is too large. Remove some photos.' };
+      db.photo.put(id, studentId, mime, data);
+    }
+    return { ref: `photo:${id}` };
+  }
+  // Only the known fields of a portfolio item are kept, and only pictures that belong to the student.
+  function cleanPortfolio(studentId, items, fail1) {
+    const out = [];
+    for (const it of (Array.isArray(items) ? items : []).slice(0, 400)) {
+      if (!isObj(it)) continue;
+      const o = { id: /^[\w-]{1,60}$/.test(it.id) ? it.id : uid('pf'), kind: it.kind === 'photo' ? 'photo' : 'note' };
+      if ('img' in it) {
+        let img = typeof it.img === 'string' ? it.img : null;
+        if (img?.startsWith('data:')) { const r = storePhoto(studentId, img); if (r.error) { fail1(r.error); continue; } img = r.ref; }
+        else if (img && !(img.startsWith('photo:') && mem.photos.get(img.slice(6))?.studentId === studentId)) img = null;
+        o.img = img;
+      }
+      if ('art' in it) o.art = /^[\w-]{1,40}$/.test(it.art) ? it.art : null;
+      o.title = String(it.title ?? '').slice(0, 160);
+      o.text = String(it.text ?? '').slice(0, 600);
+      o.at = +it.at || Date.now();
+      if (Number.isInteger(it.act) && it.act > 0 && it.act < 100) o.act = it.act;
+      out.push(o);
+    }
+    return out;
+  }
+  // Photos saved inside student records by earlier versions move to their own table.
+  async function movePhotos() {
+    let n = 0;
+    for (const [id, work] of [...mem.progress]) {
+      const st = user(id);
+      if (!st || !Object.values(work).some(pr => pr?.portfolio?.some?.(x => typeof x?.img === 'string' && x.img.startsWith('data:')))) continue;
+      const next = clone(work);
+      for (const pr of Object.values(next)) for (const it of pr?.portfolio || []) {
+        if (typeof it?.img !== 'string' || !it.img.startsWith('data:')) continue;
+        const r = storePhoto(id, it.img);
+        if (r.ref) { it.img = r.ref; n++; } else console.error(`A photo of ${id} stays inside the student's record: ${r.error}`);
+      }
+      db.saveProgress(id, st.schoolId, next);
+      await db.commit();
+    }
+    if (n) console.log(`Moved ${n} photo${n === 1 ? '' : 's'} out of the student records.`);
+  }
+  // Delete photos that no portfolio shows any more (removed by the student more than an hour ago or so).
+  async function prunePhotos(minAge = 3600000) {
+    const used = new Set();
+    for (const work of mem.progress.values()) for (const pr of Object.values(work)) for (const it of pr?.portfolio || []) if (typeof it?.img === 'string') used.add(it.img);
+    for (const [id, p] of [...mem.photos]) if (!used.has(`photo:${id}`) && Date.now() - p.at > minAge) db.photo.del(id);
+    await db.commit();
+  }
 
   function removeUser(t) {
     if (t.role === 'student') {
@@ -645,5 +719,5 @@ export function createLogic(db, { adminPassword = 'Qwerty@21', demoPassword = 'S
     return user('u_admin');
   }
 
-  return { ensureAdmin, ensureDemo, migrate, startSession, actorFrom, snapshot, applyChanges, signUp, publicSchools, familyLookup, loginTaken, login, changeOwnPassword, linkChild, manageSchoolIds, resetAll, user, manages, ROLES };
+  return { ensureAdmin, ensureDemo, migrate, movePhotos, prunePhotos, photoFor, startSession, actorFrom, snapshot, applyChanges, signUp, publicSchools, familyLookup, loginTaken, login, changeOwnPassword, linkChild, manageSchoolIds, resetAll, user, manages, ROLES };
 }

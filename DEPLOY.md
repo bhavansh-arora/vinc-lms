@@ -159,6 +159,11 @@ Each backup is two files with the same time in the name:
 
 (With `--db shared` only the `.json.gz` file is made.)
 
+Students' photos are not repeated inside those files. Each photo is copied once to
+`/opt/vinclab/backups/photos/`. The copy of a photo that was deleted in the app moves to
+`photos/deleted/` and is removed after `BACKUP_KEEP_DAYS` days. After a restore, the app puts the
+photos back by itself when it starts, so **keep the `photos` folder together with the backup files**.
+
 Old backups are deleted automatically:
 
 - every backup from the **last 2 days** is kept (16 a day), then
@@ -172,7 +177,7 @@ to `/opt/vinclab/.env`, then run `sudo docker compose up -d` in `/opt/vinclab`.
 - See them: `sudo ls -lh /opt/vinclab/backups/`
 - When they run: `systemctl list-timers vinclab-backup.timer`; results: `journalctl -u vinclab-backup -n 50`
 - Copy them off the server from time to time, for example with
-  `scp` or `rsync`. A backup that only exists on the VPS is lost if the VPS is lost.
+  `scp` or `rsync`, including the `photos` folder. A backup that only exists on the VPS is lost if the VPS is lost.
 
 ### Restoring a backup
 

@@ -55,6 +55,12 @@ export function tx(s) {
   return s;
 }
 
+// A title that may come from the course (stored in English) or from a person, who can type anything.
+export function titleText(s) {
+  if (L !== 'hi' || !s) return s;
+  return DICT[s] ?? TITLES.find(([, en]) => en === s)?.[0] ?? s;
+}
+
 // Activity-feed lines are stored in English for everyone. In Hindi, course titles inside a line
 // come from the Hindi course data, so put the English titles back before the line is saved.
 export function toEnglishTitles(s) {

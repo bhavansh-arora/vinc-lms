@@ -18,6 +18,7 @@ const COLS = {
   log: ['at', 'school_id', 'who', 'what'],
   sessions: ['token_hash', 'user_id', 'by_user', 'created_at', 'last_seen'],
   meta: ['k', 'v'],
+  photos: ['id', 'student_id', 'mime', 'bytes', 'at'], // the pictures come back from backups/photos/ when the app starts
 };
 const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
 await client.connect();
