@@ -2,6 +2,8 @@
 // The lab player (runtime.js) and the lab types choice, sort, match, sequence, layers, grow, explore.
 export const patterns = [];
 export default {
+  'Listen': 'सुनो',
+  'Hear the mission again': 'मिशन फिर से सुनो',
   /* ---------- player (runtime.js) ---------- */
   'Virtual lab: {title}': 'वर्चुअल लैब: {title}',
   'Close the lab': 'लैब बंद करें',

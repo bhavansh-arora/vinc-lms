@@ -90,3 +90,15 @@
   .lab-say p { font-size: .92rem; }
 }
 @media (prefers-reduced-motion: reduce) { .lab-card-ic, .spr-blink { animation: none; } }
+
+/* Vinci's voice: a Listen button on the mission card; the mascot bobs while it speaks and repeats the mission when tapped. */
+.lab-listen { justify-self: center; align-self: center; display: inline-flex; align-items: center; gap: .5em; min-height: 44px; padding: 0 1.1em; border-radius: 999px; border: 2px solid var(--lf); background: none; color: var(--ink); font: 700 .95rem var(--body); cursor: pointer; }
+.lab-listen[hidden] { display: none; }
+.lab-listen svg { width: 20px; height: 20px; }
+.lab-listen.on { background: var(--lf-soft); }
+button.lab-mascot { padding: 0; border: none; background: none; cursor: pointer; border-radius: 50%; }
+button.lab-mascot:disabled { cursor: default; }
+:is(.lab-listen, button.lab-mascot):focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.lab.talking :is(.lab-mascot, .lab-card-ic) svg { animation: lab-talk .5s ease-in-out infinite alternate; transform-origin: 50% 90%; }
+@keyframes lab-talk { from { transform: rotate(-3deg) scale(1); } to { transform: rotate(3deg) scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .lab.talking :is(.lab-mascot, .lab-card-ic) svg { animation: none; } }

@@ -159,6 +159,23 @@ portal:
   and see what share of the class has played it. Student pages for teachers,
   schools and parents show labs played and stars.
 
+**Vinci's voice.** Vinci reads the mission aloud when a lab starts and says the
+well-done message at the end, in the page's language. There is a Listen button on
+the mission card, tapping Vinci repeats the mission, and the lab's sound button
+mutes everything. The recordings were made with ElevenLabs (English: Rida M,
+Hindi: Tarini) and are ordinary MP3 files in `assets/voice/`, so playing them
+costs nothing and needs no outside service.
+
+A recording is named after the exact text it says. If you reword a mission or a
+well-done message, that line goes silent until it is recorded again:
+
+```sh
+node scripts/voice-lines.mjs           # what is recorded, missing or no longer used
+node scripts/voice-lines.mjs --json    # every line with its file name (id)
+# save the new recording as assets/voice/en/<id>.mp3 or assets/voice/hi/<id>.mp3, then:
+node scripts/voice-lines.mjs --write   # update the lists the site reads
+```
+
 The 15 lab types are reusable; each activity picks one and fills it with its
 own content:
 
@@ -280,6 +297,8 @@ assets/js/data/lessons/   One file per project (g6p1.js ... g8p6.js): the lesson
 assets/js/app/lab/    runtime.js (the lab player), kit.js (shared helpers), sprites*.js (SVG art),
                       types/ (one file per lab type), SPEC.md (how to write a lesson or a lab type)
 assets/css/lab.css, assets/css/lab/   Lab player styles and one stylesheet per lab type
+assets/voice/         Vinci's recordings, one folder per language, and the list of what is recorded
+scripts/voice-lines.mjs   Lists the lines Vinci speaks and checks each has a recording
 assets/vendor/        GSAP 3.13 and Matter.js 0.20, with their licences
 lab-dev.html          Developer page: ?type=sort opens a sample of that lab type, ?lesson=g6p1&n=3 opens a lesson's lab
 ```

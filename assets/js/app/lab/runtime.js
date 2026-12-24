@@ -2,7 +2,8 @@
 // A lab type is a module in ./types/<type>.js exporting { meta, mount(stage, cfg, api), demo }.
 // See ./SPEC.md for the contract and every type's config.
 import { sprite, hasSprite } from './sprites.js';
-import { t } from '../../i18n.js';
+import { speak, stopVoice, hasVoice } from './voice.js';
+import { t, lang } from '../../i18n.js';
 
 const VENDOR = new URL('../../../vendor/', import.meta.url).href;
 const CSS_DIR = new URL('../../../css/lab/', import.meta.url).href;
@@ -38,7 +39,7 @@ export async function loadGsap() {
 }
 export async function loadMatter() { await script(`${VENDOR}matter.min.js`); return window.Matter; }
 
-/* ---------- Sound: tiny synthesised effects, no audio files ---------- */
+/* ---------- Sound: tiny synthesised effects (Vinci's voice is in voice.js) ---------- */
 let actx = null;
 let muted = (() => { try { return localStorage.getItem(MUTE_KEY) === '1'; } catch { return false; } })();
 const TONES = {
@@ -95,13 +96,14 @@ export function openLab(cfg, opts = {}) {
       </header>
       <div class="lab-body">
         <div class="lab-stage" tabindex="-1"></div>
-        <div class="lab-say" aria-live="polite"><span class="lab-mascot">${sprite('mascot')}</span><p></p></div>
+        <div class="lab-say" aria-live="polite"><button class="lab-mascot" type="button" aria-label="${t('Hear the mission again')}">${sprite('mascot')}</button><p></p></div>
         <div class="lab-cover lab-start">
           <div class="lab-card">
             <span class="lab-card-ic">${sprite('mascot')}</span>
             <p class="lab-kicker">${esc(opts.label || t('Virtual lab'))}</p>
             <h2>${esc(cfg.title || t('Virtual lab'))}</h2>
             <p class="lab-mission">${esc(cfg.mission || '')}</p>
+            <button class="lab-listen" type="button" hidden>${ico('sound')} <span>${t('Listen')}</span></button>
             ${cfg.fact ? `<p class="lab-fact"><b>${t('Did you know?')}</b> ${esc(cfg.fact)}</p>` : ''}
             <button class="lab-go" type="button">${ico('play')} ${t('Start the lab')}</button>
           </div>
@@ -110,7 +112,17 @@ export function openLab(cfg, opts = {}) {
     document.body.append(d);
     const $ = s => d.querySelector(s);
     const stage = $('.lab-stage'), say = $('.lab-say p'), bar = $('.lab-prog i');
-    let inst = null, cleanups = [], mistakes = 0, done = false, gsapRef = null;
+    let inst = null, cleanups = [], mistakes = 0, done = false, gsapRef = null, heard = false;
+
+    // Vinci says the mission (as the lab starts, or on request) and the well-done message.
+    const L = lang(), listen = $('.lab-listen'), mascot = $('.lab-mascot');
+    const talking = on => { d.classList.toggle('talking', on); listen.classList.toggle('on', on); listen.querySelector('span').textContent = on ? t('Stop') : t('Listen'); };
+    const say1 = text => (muted ? Promise.resolve(false) : speak(text, L, talking));
+    mascot.disabled = true;
+    hasVoice(cfg.mission, L).then(yes => { listen.hidden = !yes; mascot.disabled = !yes; });
+    const unmute = () => { if (muted) $('.lab-snd').click(); };
+    listen.onclick = () => { if (d.classList.contains('talking')) { stopVoice(); talking(false); return; } unmute(); heard = true; say1(cfg.mission); };
+    mascot.onclick = () => { unmute(); say1(cfg.mission); };
 
     const api = {
       cfg, reduced: REDUCED, sound, sprite: (n, o) => sprite(n, o), hasSprite,
@@ -160,14 +172,17 @@ export function openLab(cfg, opts = {}) {
     let modP = boot();
 
     async function start() {
-      const mod = await modP; if (!mod) return;
+      const mod = await modP; if (!mod || !d.open) return;
       sound('whoosh');
+      if (!heard) say1(cfg.mission);
+      heard = true;
       const cover = $('.lab-start');
       if (gsapRef && !REDUCED) await gsapRef.to(cover, { opacity: 0, scale: 1.04, duration: .35, ease: 'power2.in' });
       cover.hidden = true;
-      run(mod);
+      run(mod, true);
     }
-    function run(mod) {
+    function run(mod, first = false) {
+      if (!first) stopVoice();
       teardown();
       done = false; mistakes = 0; api.progress(0);
       stage.innerHTML = '';
@@ -183,11 +198,15 @@ export function openLab(cfg, opts = {}) {
     }
     function showWin(stars, message) {
       sound('win');
+      const heading = t(stars === 3 ? 'Perfect!' : stars === 2 ? 'Great job!' : 'Lab complete!');
+      stopVoice();
+      const saying = setTimeout(async () => { const line = await hasVoice(message, L) ? message : heading; if (w.isConnected) say1(line); }, 700); // after the fanfare
+      cleanups.push(() => clearTimeout(saying));
       const w = document.createElement('div');
       w.className = 'lab-cover lab-win';
       w.innerHTML = `<div class="lab-card win">
         <div class="win-stars">${[1, 2, 3].map(i => `<span class="${i <= stars ? 'on' : ''}">${STAR}</span>`).join('')}</div>
-        <h2>${t(stars === 3 ? 'Perfect!' : stars === 2 ? 'Great job!' : 'Lab complete!')}</h2>
+        <h2>${heading}</h2>
         <p>${esc(message)}</p>
         <div class="win-btns"><button class="lab-go ghost" data-again type="button">${ico('restart')} ${t('Play again')}</button><button class="lab-go" data-close type="button">${t('Back to the lesson')} ${ico('arrow')}</button></div>
       </div>`;
@@ -211,13 +230,13 @@ export function openLab(cfg, opts = {}) {
       const fin = () => { d.close(); };
       if (gsapRef && !REDUCED) gsapRef.to(d, { opacity: 0, scale: .98, duration: .22, ease: 'power2.in', onComplete: fin }); else fin();
     }
-    d.addEventListener('close', () => { teardown(); d.remove(); resolve(result); });
+    d.addEventListener('close', () => { stopVoice(); teardown(); d.remove(); resolve(result); });
     d.addEventListener('cancel', e => { e.preventDefault(); close(); });
     $('.lab-x').onclick = close;
     $('.lab-go').onclick = start;
     $('.lab-re').onclick = async () => { const mod = await modP; if (!mod || !$('.lab-start').hidden) return; sound('click'); run(mod); };
     $('.lab-snd').onclick = e => {
-      muted = !muted; try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch { /* ignore */ }
+      muted = !muted; if (muted) { stopVoice(); talking(false); } try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch { /* ignore */ }
       e.currentTarget.innerHTML = ico(muted ? 'mute' : 'sound'); e.currentTarget.setAttribute('aria-pressed', String(!muted));
     };
     d.showModal();

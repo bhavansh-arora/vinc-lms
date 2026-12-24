@@ -6,6 +6,7 @@ Labs are built from 15 reusable **lab types**; each activity's lab is a config o
 
 ```
 assets/js/app/lab/runtime.js        the player (full-screen dialog, mission card, mascot, stars, sounds, win screen)
+assets/js/app/lab/voice.js          Vinci's voice: plays the recorded mission and win lines from assets/voice/
 assets/js/app/lab/kit.js            shared helpers (h, art, token, shuffle, dragDrop, moveInto, evalExpr, shake, pop, sparkle, …)
 assets/js/app/lab/sprites.js        sprite registry; sprite(name) -> <svg viewBox="0 0 100 100">
 assets/js/app/lab/sprites-life.js   sprites: plants, food plants, nature, animals, garden materials

@@ -157,7 +157,7 @@ async function api(req, res, path, url) {
 }
 
 /* ---------- Website files ---------- */
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8', '.pdf': 'application/pdf', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8', '.pdf': 'application/pdf', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
 const TEXT = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '.txt', '.webmanifest']);
 // Only the website itself is served: top-level pages and the assets folder. Everything else in the
 // app folder (server code, deploy scripts, Docker files, backups, notes) is never sent.
@@ -185,8 +185,20 @@ async function serveFile(req, res, path) {
     if (!gz) { gz = gzipSync(data); gzCache.set(key, gz); if (gzCache.size > 400) gzCache.delete(gzCache.keys().next().value); }
     data = gz; headers['Content-Encoding'] = 'gzip'; headers.Vary = 'Accept-Encoding';
   }
+  let status = 200;
+  if (ext === '.mp3') { // Safari plays sound only from servers that can send part of a file
+    headers['Accept-Ranges'] = 'bytes';
+    const m = !req.headers['if-range'] && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (m && (m[1] || m[2])) {
+      const size = data.length;
+      const from = m[1] ? +m[1] : Math.max(0, size - +m[2]);
+      const to = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1;
+      if (from > to) { res.writeHead(416, { ...headers, 'Content-Range': `bytes */${size}` }); return res.end(); }
+      data = data.subarray(from, to + 1); status = 206; headers['Content-Range'] = `bytes ${from}-${to}/${size}`;
+    }
+  }
   headers['Content-Length'] = data.length;
-  res.writeHead(200, headers);
+  res.writeHead(status, headers);
   res.end(req.method === 'HEAD' ? undefined : data);
 }
 
