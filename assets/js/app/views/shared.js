@@ -1,4 +1,5 @@
 // Pieces shared by the school and teacher dashboards: marking, heatmaps, scorecards and class analytics.
+import { avatarHtml, parseAvatar } from '../avatars.js';
 import { WEIGHTS, VIVA_RUBRIC, OBSERVATION_RUBRIC, RUBRIC_LEVELS, LEARNING_OUTCOMES, projectById } from '../../data/courses.js';
 import { db, save, school, section, progress, projectsFor, lastActive, log, user, parentsOf, syncNow, newJoinCode } from '../store.js';
 import { passwordModal, deleteModal, addPersonModal } from './accounts.js';
@@ -185,7 +186,7 @@ export function studentDetail(ctx, s, back) {
   return {
     title: s.name,
     html: `<a class="back" href="${back.href}">← ${esc(back.label)}</a>
-    <section class="hero-card slim"><div class="hc-copy"><p class="eyebrow">${esc(secLabel(sec))} · ${t('Roll {n}', { n: s.roll })}</p><h2>${esc(s.name)}</h2><p>${parents.length > 1 ? t('Parents') : t('Parent')}: ${parents.length ? parents.map(p => esc(p.name)).join(', ') : '—'} · ${t('Last active {when}', { when: timeAgo(lastActive(s.id)) })}${y.score != null ? ` · ${t('Score so far <b>{score}%</b> ({band})', { score: y.score, band: band(y.score) })}` : ''}</p></div>
+    <section class="hero-card slim">${parseAvatar(s.avatar) ? avatarHtml(s, 'xl') : ''}<div class="hc-copy"><p class="eyebrow">${esc(secLabel(sec))} · ${t('Roll {n}', { n: s.roll })}</p><h2>${esc(s.name)}</h2><p>${parents.length > 1 ? t('Parents') : t('Parent')}: ${parents.length ? parents.map(p => esc(p.name)).join(', ') : '—'} · ${t('Last active {when}', { when: timeAgo(lastActive(s.id)) })}${y.score != null ? ` · ${t('Score so far <b>{score}%</b> ({band})', { score: y.score, band: band(y.score) })}` : ''}</p></div>
       <div class="hc-ring">${ring(y.activityPct, { size: 120, stroke: 12, sub: t('activities') })}</div></section>
     ${pics.length ? `<section class="card latest-work"><h2 class="h-card">${icon('camera')} ${t('Latest work')}</h2>${photoStrip(pics)}</section>` : ''}
     <div class="score-cards">${ids.map(pid => { const p = projectById(pid), sc = projectScore(progress(s.id, pid), pid); return `<section class="card f-${p.form}">
@@ -197,7 +198,7 @@ export function studentDetail(ctx, s, back) {
     ${certsSection(s)}
     <section class="card logins-card"><h2 class="h-card">${icon('key')} ${t('Logins')}</h2>
       <ul class="login-list">
-        <li><span class="avatar">${icon('star')}</span><span><b>${esc(s.name)}</b><small class="muted">${t('Student')} · <span class="mono">@${esc(s.login)}</span> · ${t('family code')} <span class="mono">${esc(s.familyCode || '')}</span></small></span><button class="btn btn-sm btn-ghost" data-reset="${s.id}">${icon('key')} ${t('Password')}</button></li>
+        <li>${avatarHtml(s)}<span><b>${esc(s.name)}</b><small class="muted">${t('Student')} · <span class="mono">@${esc(s.login)}</span> · ${t('family code')} <span class="mono">${esc(s.familyCode || '')}</span></small></span><button class="btn btn-sm btn-ghost" data-reset="${s.id}">${icon('key')} ${t('Password')}</button></li>
         ${parents.map(p => `<li><span class="avatar">${icon('home')}</span><span><b>${esc(p.name)}</b><small class="muted">${esc(t(p.relation || 'Parent'))} · <span class="mono">@${esc(p.login)}</span>${p.phone ? ` · ${esc(p.phone)}` : ''}</small></span><span class="btn-row nowrap"><button class="btn btn-sm btn-ghost" data-reset="${p.id}">${icon('key')} ${t('Password')}</button>${manage ? `<button class="btn btn-sm btn-ghost danger" data-del="${p.id}" aria-label="${t('Delete {name}', { name: esc(p.name) })}" title="${t('Delete parent login')}">${icon('trash')}</button>` : ''}</span></li>`).join('')}
       </ul>
       <p class="muted small">${parents.length ? '' : t('No parent account yet. Parents can sign up with the family code. ')}${t('A temporary password makes them choose a new one when they next log in.')}</p>

@@ -4,6 +4,7 @@
 // are counted back from today, so it always looks current.
 import { COURSES, VIVA_RUBRIC, OBSERVATION_RUBRIC, projectById } from '../data/courses.js';
 import { isHi, t } from '../i18n.js';
+import { AVATARS } from './avatars.js';
 
 const DAY = 86400000;
 const say = (en, hi) => (isHi() ? hi : en);
@@ -79,6 +80,7 @@ export function buildDemo() {
       const [fe, fh, le, lh] = star || [...f, ...l];
       const login = `${fe}.${le}${star ? '' : k}`.toLowerCase();
       const st = { ...base, id, role: 'student', name: say(`${fe} ${le}`, `${fh} ${lh}`), login, sectionId: c.id, roll: i, familyCode: `DM${c.grade}${c.name.endsWith('A') ? 'A' : 'B'}${String(i).padStart(2, '0')}` };
+      if (star || i % 4) st.avatar = `${AVATARS[(k * 5 + c.grade) % AVATARS.length]}.${k % 6}`;
       users.push(st);
       if (!star || c.grade === 7) {
         const [pe, ph, rel] = ELDERS[k % ELDERS.length];

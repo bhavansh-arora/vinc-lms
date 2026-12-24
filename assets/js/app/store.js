@@ -982,6 +982,9 @@ export function updateProfile(u, f) {
   return u;
 }
 
+// A student's character (avatars.js); '' goes back to initials.
+export function setAvatar(u, v) { if (v) u.avatar = v; else delete u.avatar; save(); }
+
 // Mark an activity as taught (or not) for a whole section.
 export function setTaught(sec, pid, n, on) {
   sec.taught = sec.taught || {};

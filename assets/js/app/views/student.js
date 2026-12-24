@@ -6,7 +6,11 @@ import { melaTab } from './mela.js';
 import { melaState } from '../mela.js';
 import { isPhoto, picture, readPhoto, titleOf, viewPhoto } from '../photos.js';
 import { $, $$, esc, icon, art, ring, bar, fmtDate, timeAgo, daysUntil, toast, confetti, modal, FORM_COLOR, FORM_SOFT, PART_COLOR } from '../ui.js';
-import { t } from '../../i18n.js';
+import { isHi, t } from '../../i18n.js';
+import { peopleFor } from '../../data/people.js';
+import { avatarHtml } from '../avatars.js';
+import { badges, badgeChip, celebrate, medal, nextBadge, nextBadgeHtml } from '../badges.js';
+import { stepSprite } from './steps.js';
 import { certsPage } from './certificates.js';
 import { activityPage, loadLessons, lessonsFor, lessonOf, LAB_KIND, starsHtml } from './activity.js';
 
@@ -19,6 +23,10 @@ export const nav = () => [
 ];
 
 export function render(ctx) {
+  const out = pageFor(ctx);
+  return { ...out, mount(el, c) { out.mount?.(el, c); celebrate(ctx.me); } };
+}
+function pageFor(ctx) {
   const [page, pid, tab, n] = ctx.params;
   if (page === 'p' && projectById(pid) && tab === 'a') return activityPage(ctx, pid, +n);
   if (page === 'p' && projectById(pid)) return projectPage(ctx, pid, tab || 'activities');
@@ -38,24 +46,18 @@ function mine(me) {
   return { ids, prog, year, current };
 }
 
-export function badges(me) {
-  const { ids, prog } = mine(me);
-  const s = ids.map(id => ({ id, p: projectById(id), sc: projectScore(prog[id], id), pr: prog[id] }));
-  const anyActs = s.some(x => x.sc.done > 0);
-  const portfolio = s.reduce((n, x) => n + (x.pr?.portfolio.length || 0), 0);
-  const formDone = f => s.some(x => x.p.form === f && x.sc.done === x.sc.total);
-  return [
-    { key: 'first', emoji: '🚀', name: t('First step'), how: t('Finish your first activity'), got: anyActs },
-    { key: 'life', emoji: '🌱', name: t('Life lover'), how: t('Finish every activity in your life-forms project'), got: formDone('life') },
-    { key: 'maker', emoji: '⚙️', name: t('Maker'), how: t('Finish every activity in your machines project'), got: formDone('machines') },
-    { key: 'helper', emoji: '🤝', name: t('Helper'), how: t('Finish every activity in your human-services project'), got: formDone('services') },
-    { key: 'whiz', emoji: '⭐', name: t('Quiz whiz'), how: t('Score 9 or 10 on any quiz'), got: s.some(x => x.pr?.quiz.some(q => q.score >= 9)) },
-    { key: 'story', emoji: '📸', name: t('Storyteller'), how: t('Add {n} portfolio items', { n: PORTFOLIO_TARGET + 1 }), got: portfolio > PORTFOLIO_TARGET },
-    { key: 'safe', emoji: '🦺', name: t('Safety star'), how: t('Get top marks for safety in a viva'), got: s.some(x => x.pr?.viva?.safety === 4) },
-    { key: 'lab', emoji: '🧪', name: t('Lab explorer'), how: t('Play your first virtual lab'), got: s.some(x => Object.keys(x.pr?.labs || {}).length) },
-    { key: 'labstar', emoji: '🌟', name: t('Lab star'), how: t('Get 3 stars in 5 virtual labs'), got: s.reduce((n, x) => n + Object.values(x.pr?.labs || {}).filter(l => l.stars === 3).length, 0) >= 5 },
-    { key: 'mela', emoji: '🏆', name: t('Mela ready'), how: t('Complete all three projects'), got: s.every(x => x.sc.complete) },
-  ];
+/* The year as a path: the three projects, then the Mela. */
+function journey(me, { ids, prog, current }, sch) {
+  const days = daysUntil(sch.melaDate), sc = ids.map(id => projectScore(prog[id], id)), full = sc.map(x => x.done === x.total);
+  const at = full.every(Boolean) ? ids.length : ids.indexOf(current);
+  return `<section class="card journey"><div class="card-head"><h2 class="h-card">${icon('star')} ${t('Your journey to the Kaushal Mela')}</h2><a class="btn btn-ghost btn-sm" href="#/student/projects">${t('My projects')}</a></div>
+    <ol class="jr">${ids.map((id, i) => { const p = projectById(id), x = sc[i], here = i === at, state = full[i] ? 'done' : here ? 'here' : x.done ? 'part' : 'next';
+      return `<li class="jr-stop ${state} f-${p.form}"><a href="#/student/p/${id}">
+        <span class="jr-pic">${ring(x.activityPct, { size: 116, stroke: 8, color: FORM_COLOR[p.form], label: ' ' })}<span class="jr-art">${art(p.art)}</span>${full[i] ? `<span class="jr-tick">${icon('check')}</span>` : ''}${here ? `<span class="jr-me">${avatarHtml(me)}</span>` : ''}</span>
+        <span class="jr-copy"><b>${esc(p.title)}</b><small>${t('{done}/{total} activities', { done: x.done, total: x.total })}</small><span class="tag ${full[i] ? 'ok' : here ? 'todo' : ''}">${{ done: t('Finished'), here: t('You are here'), part: t('In progress'), next: t('Coming up') }[state]}</span></span></a></li>`; }).join('')}
+      <li class="jr-stop jr-mela ${at === ids.length ? 'here' : ''}"><div><span class="jr-pic"><svg class="jr-tent" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 16v12" stroke="#5B3518" stroke-width="3"/><path d="M51 15l16 5-16 6z" fill="#C2502A"/><path d="M50 26L12 56h76z" fill="#D98A1C"/><path d="M50 26L37 56h26z" fill="#FFF3DF"/><path d="M12 56q6.300 9 12.600 0t12.700 0 12.700 0 12.600 0 12.700 0 12.700 0z" fill="#C2502A"/><path d="M18 60h64v26H18z" fill="#F6DFB5"/><path d="M41 86V71a9 9 0 0 1 18 0v15z" fill="#8C3557"/></svg>${at === ids.length ? `<span class="jr-me">${avatarHtml(me)}</span>` : ''}</span>
+        <span class="jr-copy"><b>${t('Kaushal Mela')}</b><small>${sch.melaDate ? fmtDate(new Date(`${sch.melaDate}T09:00:00`)) : ''}</small><span class="tag todo">${days > 1 ? t('{n} days to go', { n: days }) : days === 1 ? t('Tomorrow') : days === 0 ? t('Today!') : t('Done for this year')}</span></span></div></li>
+    </ol></section>`;
 }
 
 const hello = () => { const h = new Date().getHours(); return h < 12 ? t('Good morning') : h < 17 ? t('Good afternoon') : t('Good evening'); };
@@ -79,8 +81,6 @@ function home(ctx) {
   const sch = school(me.schoolId), sec = section(sch, me.sectionId);
   const { ids, prog, year, current } = mine(me);
   const cp = projectById(current), next = nextActivity(prog[current], current);
-  const quizBest = Math.max(0, ...ids.flatMap(id => (prog[id]?.quiz || []).map(q => q.score)));
-  const pf = ids.reduce((n, id) => n + (prog[id]?.portfolio.length || 0), 0);
   const mela = daysUntil(sch.melaDate);
   const fb = ids.flatMap(id => (prog[id]?.feedback || []).map(f => ({ ...f, p: projectById(id).title }))).sort((a, b) => b.at - a.at).slice(0, 3);
   const bs = badges(me);
@@ -96,19 +96,12 @@ function home(ctx) {
       </div>
       <div class="hc-ring">${ring(year.activityPct, { size: 150, stroke: 14, sub: t('of the year') })}</div>
     </section>
-    <div class="kpis">
-      <div class="kpi"><span>${icon('check')}</span><b>${year.actsDone}<small>/${year.actsTotal}</small></b><p>${t('Activities done')}</p></div>
-      <div class="kpi"><span>${icon('quiz')}</span><b>${quizBest || '—'}<small>${quizBest ? '/10' : ''}</small></b><p>${t('Best quiz score')}</p></div>
-      <div class="kpi"><span>${icon('folder')}</span><b>${pf}</b><p>${t('Portfolio items')}</p></div>
-      <div class="kpi"><span>${icon('calendar')}</span><b>${mela > 0 ? mela : 0}<small> ${t('days')}</small></b><p>${t('to the Kaushal Mela')}</p></div>
-    </div>
+    ${journey(me, { ids, prog, current }, sch)}
     ${mela > 0 && mela <= 90 && !ids.some(id => { const s = melaState(prog[id], sch); return s.live || s.pending; }) ? `<section class="card mela-card"><div><h2 class="h-card">${icon('star')} ${t('Get ready for the Kaushal Mela')}</h2><p>${t('Make a page about your project. Visitors scan your QR code and see your work.')}</p></div><a class="btn btn-brand" href="#/student/p/${[...year.per].sort((a, b) => b.done - a.done)[0]?.id || current}/mela">${t('Make my Mela page')}</a></section>` : ''}
-    <h2 class="h-sec">${t('Your projects this year')}</h2>
-    <div class="ptiles">${ids.map(id => projectTile(me, id, prog)).join('')}</div>
     <div class="grid-2">
       <section class="card">
         <h2 class="h-card">${icon('star')} ${t('Badges')}</h2>
-        <div class="badges">${bs.map(b => `<span class="bdg ${b.got ? 'got' : ''}" title="${esc(b.how)}"><i>${b.emoji}</i><small>${esc(b.name)}</small></span>`).join('')}</div>
+        ${nextBadgeHtml(nextBadge(bs))}<div class="badges">${bs.filter(b => b.got).map(badgeChip).join('') || `<p class="muted">${t('Finish your first activity to win your first badge.')}</p>`}</div><a class="btn btn-ghost btn-sm" href="#/student/scores">${t('See all badges')}</a>
       </section>
       <section class="card">
         <h2 class="h-card">${icon('bell')} ${t('From your teacher')}</h2>
@@ -163,6 +156,13 @@ function projectPage(ctx, pid, tab) {
   return { title: p.title, nav: 'projects', html: head + b.html, mount: b.mount };
 }
 
+// Two jobs that use what the project teaches (data/people.js), then the rest as a short list.
+function peopleHtml(p) {
+  const list = peopleFor(p.id, isHi());
+  return `<section class="card people f-${p.form}"><h2 class="h-card">${icon('users')} ${t('People who do this work')}</h2>
+    <div class="pw-grid">${list.map(x => `<article class="pw"><span class="pw-pic">${stepSprite(x.pic)}</span><div><h3>${esc(x.job)}</h3><p>${esc(x.does)}</p><dl><dt>${t('What you did that they do too')}</dt><dd>${esc(x.you)}</dd><dt>${t('How people start')}</dt><dd>${esc(x.start)}</dd></dl></div></article>`).join('')}</div>
+    <p class="pw-more"><b>${t('Jobs that use these skills')}</b> ${p.careers.map(c => `<span class="chip">${esc(c)}</span>`).join(' ')}</p></section>`;
+}
 function activitiesTab(ctx, p, pr) {
   const next = nextActivity(pr, p.id);
   const loaded = !!lessonsFor(p.id);
@@ -193,7 +193,8 @@ function activitiesTab(ctx, p, pr) {
         <section class="card"><h3 class="h-card">${icon('shield')} ${t('Stay safe')}</h3><ul>${p.safety.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>
         <section class="card"><h3 class="h-card">${icon('star')} ${t('By the end you can')}</h3><ul>${p.goals.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>
       </aside>
-    </div>`,
+    </div>
+    ${peopleHtml(p)}`,
     mount() { if (!loaded) loadLessons(p.id).then(() => ctx.rerender()); },
   };
 }
@@ -346,8 +347,6 @@ function scoresTab(ctx, p, pr, sc) {
         <ol class="viva-list">${p.viva.map(v => `<li>${esc(v)}</li>`).join('')}</ol>
         <h3 class="h-card">${icon('bell')} ${t('Teacher feedback')}</h3>
         ${pr.feedback.length ? `<ul class="feed">${pr.feedback.map(f => `<li><b>${esc(f.by)}</b> <small class="muted">${timeAgo(f.at)}</small><p>${esc(f.text)}</p></li>`).join('')}</ul>` : `<p class="muted">${t('No feedback on this project yet.')}</p>`}
-        <h3 class="h-card">${icon('users')} ${t('Jobs that use these skills')}</h3>
-        <div class="chips">${p.careers.map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>
       </section>
     </div>`,
   };
@@ -383,7 +382,7 @@ function scoresPage(ctx) {
       </section>
       <section class="card">
         <h3 class="h-card">${icon('trophy')} ${t('Badges · {n} of {total}', { n: bs.filter(b => b.got).length, total: bs.length })}</h3>
-        <ul class="badge-list">${bs.map(b => `<li class="${b.got ? 'got' : ''}"><i>${b.emoji}</i><div><b>${esc(b.name)}</b><small>${esc(b.how)}</small></div>${b.got ? `<span class="chip ok">${t('Earned')}</span>` : ''}</li>`).join('')}</ul>
+        <ul class="badge-list">${bs.map(b => `<li class="${b.got ? 'got' : ''}">${medal(b)}<div><b>${esc(b.name)}</b><small>${esc(b.how)}</small></div>${b.got ? `<span class="chip ok">${t('Earned')}</span>` : b.of > 1 ? `<span class="chip">${t('{n} of {total}', { n: b.n, total: b.of })}</span>` : ''}</li>`).join('')}</ul>
       </section>
     </div>`,
   };

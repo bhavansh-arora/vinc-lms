@@ -15,6 +15,9 @@ const STUDENT_FIELDS = ['acts', 'quiz', 'portfolio', 'labs', 'steps', 'records',
 const MARKER_FIELDS = ['viva', 'obs', 'portfolioScore', 'feedback'];
 const SELF_FIELDS = ['name', 'login', 'email', 'phone', 'title', 'relation', 'dob'];
 const MANAGER_FIELDS = [...SELF_FIELDS, 'familyCode', 'sectionId', 'sectionIds', 'roll', 'childIds', 'parentId'];
+// The characters a student can pick (assets/js/app/avatars.js), saved with a colour number: "tiger.2".
+const AVATARS = ['tiger', 'elephant', 'peacock', 'parrot', 'monkey', 'lion', 'owl', 'rabbit', 'fox', 'turtle', 'panda', 'robot'];
+const AVATAR = new RegExp(`^(${AVATARS.join('|')})\\.[0-5]$`);
 const SCHOOL_FIELDS_COORD = ['name', 'studio', 'color', 'initials', 'city', 'board', 'melaDate', 'joinCode', 'studentCode'];
 const SCHOOL_FIELDS_ADMIN = [...SCHOOL_FIELDS_COORD, 'plan', 'seats', 'active', 'createdAt'];
 const PICKS = { 6: { life: 'g6p1', machines: 'g6p3', services: 'g6p6' }, 7: { life: 'g7p1', machines: 'g7p4', services: 'g7p6' }, 8: { life: 'g8p1', machines: 'g8p4', services: 'g8p5' } };
@@ -269,6 +272,7 @@ export function createLogic(db, { adminPassword = 'Qwerty@21', demoPassword = 'S
         else if (loginTaken(l, t.id)) err('login', 'That User ID is taken. Try another.');
         else t.login = l;
       } else if (['email', 'phone', 'title', 'relation', 'dob'].includes(k)) { const s = str(v, k === 'email' ? 80 : 60); if (s) t[k] = s; else delete t[k]; }
+      else if (k === 'avatar') { if (AVATAR.test(v)) t.avatar = v; else if (!v) delete t.avatar; }
       else if (k === 'familyCode') {
         if (t.role !== 'student') continue;
         const c = str(v, 6).toUpperCase();
@@ -410,7 +414,7 @@ export function createLogic(db, { adminPassword = 'Qwerty@21', demoPassword = 'S
           if (cur.role === 'teacher' && JSON.stringify(cur.sectionIds || []) !== before) changedTeachers.push(cur);
           touchedSchools.add(cur.schoolId);
         } else if (self) {
-          cleanUserFields(cur, rec, changedFields(rec, cur.role === 'student' ? [...SELF_FIELDS, 'familyCode'] : SELF_FIELDS), errors, false);
+          cleanUserFields(cur, rec, changedFields(rec, cur.role === 'student' ? [...SELF_FIELDS, 'familyCode', 'avatar'] : SELF_FIELDS), errors, false);
           db.saveUser(cur);
         } else if (teacherResets(me, cur)) {
           if (isObj(rec._pw) && typeof rec._pw.set === 'string' && rec._pw.set.length >= 6) { cur.pwTemp = rec._pw.temp !== false; pwJobs.push({ t: cur, pw: rec._pw.set }); db.saveUser(cur); }

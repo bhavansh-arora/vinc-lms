@@ -43,8 +43,11 @@ Light and dark mode follow the device setting automatically.
 - How it works: `assets/js/i18n.js` (`t()`, `tx()`), Hindi text in `assets/js/i18n/hi/`, Hindi course
   and lesson content in `assets/js/data/hi/` and `assets/js/data/lessons/hi/`. Word choices follow
   `docs/hindi-glossary.md`.
+- After adding, removing or moving lesson steps, update their pictures in
+  `assets/js/data/lessons/pics.js` (one name from `app/lab/sprites*.js` per step).
 - After changing course or lesson content, update the Hindi copy too and run
-  `node scripts/check-hindi-data.mjs` (structure, ids and lab logic must match the English) and
+  `node scripts/check-hindi-data.mjs` (structure, ids and lab logic must match the English,
+  and every step must have a picture) and
   `node scripts/make-hindi-titles.mjs` (titles used in the activity feed).
 
 ### Logins and sign-up
@@ -99,7 +102,10 @@ ask their device for reduced motion.
 
 ### LMS dashboards
 - **Student**:
-  - The three projects their section is doing.
+  - A home page that shows the year as a journey: the section's three projects, where
+    the student is now, and the Kaushal Mela at the end with the days to go.
+  - A **character** of their own (11 animals or a robot, six colours) in place of their
+    initials. Their teacher, school and parents see it; Mela visitors do not.
   - Activities, each with a full lesson inside the portal (no need to switch to
     the textbook) and a virtual lab to play, plus a written reflection and
     up to 4 photos of their own work, each with a caption.
@@ -107,8 +113,11 @@ ask their device for reduced motion.
   - A portfolio for notes and photos.
   - A **Mela page** for each project: what they made, what they learnt, a question
     visitors can ask, and chosen photos, with a live preview (see Kaushal Mela pages).
-  - Scores in the five CBSE parts, viva practice questions, badges and a Mela
-    countdown.
+  - **People who do this work**: two real jobs for each project, what they do, what the
+    student did that they do too, and how people start.
+  - Scores in the five CBSE parts and viva practice questions.
+  - Ten drawn **badges** that show how close the next one is. A new badge is celebrated
+    once on each device, and waits if the student is typing or has moved on.
 - **Teacher** (new): only the sections the teacher is assigned to.
   - My classes: what to teach next in each section (with the textbook page and
     how much of the class has done it), "Mark as taught", grade summaries and
@@ -154,9 +163,14 @@ ask their device for reduced motion.
 Every activity in Grades 6–8 (144 in all) has its own page in the student
 portal:
 - **The lesson**: what you'll do, time, group size and place, what you need,
-  numbered steps to tick off, safety notes, a record table to fill in, "Think
+  the steps, safety notes, a record table to fill in, "Think
   about it" questions and a "Did you know?" fact. Ticks and the record table
   save as the student types. The book page stays as a small reference chip.
+- **One step at a time**: the lesson opens on "Get ready" (what you need and how to stay safe),
+  then shows each step with a picture. "See all steps" gives the full list instead. "Read to me"
+  reads the step in the page's language with the device's own voice, so it needs no recordings
+  and costs nothing. How it sounds depends on the device, and the button is hidden on a device
+  with no voice for that language.
 - **A virtual lab**: a short game version of the activity with a mission card,
   a guide called Vinci, sounds (with mute), up to 3 stars and confetti. Stars are
   saved, shown on the activity list, and earn the "Lab explorer" and "Lab star"
@@ -287,17 +301,23 @@ server/               Node.js server: API, logins, role checks, PostgreSQL stora
 deploy/               install.sh, update.sh, uninstall.sh for the VPS (DEPLOY.md)
 Dockerfile, docker-compose.yml   The app container
 assets/logo/          VINC Lab logo (light, dark) and square mark
-assets/css/           tokens.css (shared palette, dark mode), art.css, landing.css, app.css
+assets/css/           tokens.css (shared palette, dark mode), art.css, landing.css, app.css,
+                      learn.css (journey, steps, badges, characters, jobs), mela.css
 assets/js/data/grade6.js   Grade 6 course, plus the shared forms of work, weights, rubrics and outcomes
 assets/js/data/grade7.js, grade8.js   Grade 7 and 8 courses
 assets/js/data/courses.js  One lookup for all grades (projectById, projectsOfGrade)
 assets/js/art.js      Animated project illustrations and icons
 assets/js/landing.js  Landing page behaviour
 assets/js/app/        main.js (router, shell, page transitions), auth.js (log in and sign up),
-                      store.js (data, logins), sha256.js, scoring.js, ui.js
+                      store.js (data, logins), sha256.js, scoring.js, ui.js, badges.js (what earns a
+                      badge, the medals), avatars.js (student characters), mela.js, mela-page.js and
+                      qr.js (Mela pages), photos.js
+mela.html             The public Mela page a QR code opens
+assets/js/data/people.js   The jobs in "People who do this work", in English and Hindi
 assets/js/app/views/  student, parent, teacher, school, admin, profile; shared.js holds marking,
                       heatmaps, class analytics and password resets used by teachers and schools;
-                      activity.js is the student activity page (lesson + lab);
+                      activity.js is the student activity page (lesson + lab) and steps.js its steps;
+                      mela.js writes, checks and prints Mela pages;
                       accounts.js is the Accounts page with add, password and delete dialogs
 assets/js/data/lessons/   One file per project (g6p1.js ... g8p6.js): the lesson and lab for each activity
 assets/js/app/lab/    runtime.js (the lab player), kit.js (shared helpers), sprites*.js (SVG art),

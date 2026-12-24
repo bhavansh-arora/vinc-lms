@@ -1,4 +1,5 @@
 // VINC Lab LMS: hash router, app shell and page transitions.
+import { avatarHtml } from './avatars.js';
 import { t, langButton } from '../i18n.js';
 import { boot, session, user, school, canPersist, onSync, pull, takeRecovered, isRemote, refresh, loadPublic, logOut, backToAdmin, isDemo, resetDemo, demoMessage } from './store.js';
 import { $, $$, esc, icon, toast, countUp, REDUCED } from './ui.js';
@@ -135,7 +136,6 @@ let shellKey = null;
 let lastHash = null;
 
 function brandFor(me) { return me.role === 'admin' ? null : school(me.schoolId); }
-const initialsOf = name => name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
 
 function renderShell(me, rest) {
   const isProfile = rest[0] === 'profile';
@@ -147,7 +147,7 @@ function renderShell(me, rest) {
   try { page = View.render(ctx); } catch (e) { console.error(e); page = { title: t('Something went wrong'), html: `<div class="empty"><p>${t('That page could not be shown.')}</p><a class="btn btn-primary" href="#/${me.role}">${t('Go to the dashboard')}</a></div>` }; }
   const nav = VIEWS[me.role].nav(ctx);
   const active = isProfile ? 'profile' : (page.nav ?? rest[0] ?? '');
-  const key = [me.id, me.name, me.login, me.title, sch?.id, sch?.color, sch?.studio, sch?.name, sch?.initials, s?.by || '', isDemo() ? `${me.role === 'demo' ? rest[0] || '' : ''}${demoGrade}` : '', canPersist(), nav.map(n => n.path + n.label).join(',')].join('|');
+  const key = [me.id, me.avatar, me.name, me.login, me.title, sch?.id, sch?.color, sch?.studio, sch?.name, sch?.initials, s?.by || '', isDemo() ? `${me.role === 'demo' ? rest[0] || '' : ''}${demoGrade}` : '', canPersist(), nav.map(n => n.path + n.label).join(',')].join('|');
   const entering = location.hash !== lastHash;
   lastHash = location.hash;
   const old = $('#view');
@@ -200,7 +200,7 @@ function buildShell(me, sch, nav, s, rest) {
         ${nav.map(n => `<a href="${href(n)}" data-path="${n.path}">${icon(n.icon)}<span>${esc(n.label)}</span></a>`).join('')}
       </nav>
       <div class="side-foot">
-        <${own} class="me" ${toProfile}><span class="avatar">${esc(initialsOf(me.name))}</span><span><b>${esc(me.name)}</b><small>${esc(me.login ? `@${me.login}` : roleTitle(me.title) || ROLE_LABEL[me.role])}</small></span>${own === 'a' ? icon('settings', 'me-ic') : ''}</${own}>
+        <${own} class="me" ${toProfile}>${avatarHtml(me)}<span><b>${esc(me.name)}</b><small>${esc(me.login ? `@${me.login}` : roleTitle(me.title) || ROLE_LABEL[me.role])}</small></span>${own === 'a' ? icon('settings', 'me-ic') : ''}</${own}>
         ${sch ? `<small class="powered">${t('Powered by <b>VINC Lab</b>')}</small>` : ''}
       </div>
     </aside>
@@ -212,7 +212,7 @@ function buildShell(me, sch, nav, s, rest) {
         <div class="top-tools">
           ${s?.by ? `<button class="btn btn-sm btn-ghost" id="back-admin">${icon('arrow', 'flip')} <span>${t('Back to admin')}</span></button>` : ''}
           ${langButton('sm')}
-          ${own === 'a' ? `<a class="me-btn" ${toProfile} aria-label="${t('Your profile: {name}', { name: esc(me.name) })}"><span class="avatar">${esc(initialsOf(me.name))}</span><span class="me-name">${esc(me.name.split(' ')[0])}</span></a>` : ''}
+          ${own === 'a' ? `<a class="me-btn" ${toProfile} aria-label="${t('Your profile: {name}', { name: esc(me.name) })}">${avatarHtml(me)}<span class="me-name">${esc(me.name.split(' ')[0])}</span></a>` : ''}
           <button class="icon-btn" id="logout" aria-label="${t('Log out')}" title="${t('Log out')}">${icon('logout')}</button>
         </div>
       </header>

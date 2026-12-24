@@ -5,6 +5,7 @@ import { FORMS, projectById } from '../../data/courses.js';
 import { progress, save, saveWork, isDemo, log } from '../store.js';
 import { activityPhotos, addActivityPhoto, photoStrip, bindStrip, readPhoto, titleOf, PHOTOS_PER_ACTIVITY } from '../photos.js';
 import { $, $$, esc, icon, art, toast, confetti, fmtDate } from '../ui.js';
+import { drawSteps, loadStepArt } from './steps.js';
 
 /* ---------- Lessons are loaded per project, on demand ---------- */
 const cache = {};
@@ -13,7 +14,7 @@ export function loadLessons(pid) {
   if (cache[pid]) return Promise.resolve(cache[pid]);
   const en = () => import(`../../data/lessons/${pid}.js`);
   // Hindi lessons live in data/lessons/hi/ with the same structure; English is the fallback.
-  return (isHi() ? import(`../../data/lessons/hi/${pid}.js`).catch(en) : en()).then(m => (cache[pid] = m.LESSONS || {}), () => (cache[pid] = {}));
+  return Promise.all([isHi() ? import(`../../data/lessons/hi/${pid}.js`).catch(en) : en(), Promise.resolve(loadStepArt()).catch(() => {})]).then(([m]) => (cache[pid] = m.LESSONS || {}), () => (cache[pid] = {}));
 }
 export const lessonOf = (pid, n) => cache[pid]?.[n] || null;
 
@@ -89,7 +90,6 @@ export function activityPage(ctx, pid, n) {
   const kind = L?.lab ? LAB_KIND[L.lab.type] || [t('Virtual lab'), '🧪'] : null;
   const steps = L?.steps || [];
   const ticked = () => new Set((pr.steps[n] || []).filter(i => i < steps.length));
-  const stepsDone = ticked();
   const rec = L?.record;
   const recVals = pr.records[n] || [];
   const draftKey = `${ctx.me.id}|${pid}|${n}`;
@@ -122,15 +122,7 @@ export function activityPage(ctx, pid, n) {
     <div class="act-grid">
       <div class="act-main">
         ${L ? `
-        ${L.need?.length ? `<section class="card"><h3 class="h-card">${icon('flask')} ${t("You'll need")}</h3><ul class="need">${L.need.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
-        <section class="card steps-card">
-          <div class="card-head"><h3 class="h-card">${icon('check')} ${t('Steps')}</h3><span class="muted small" id="steps-count">${t('{n} of {total} done', { n: stepsDone.size, total: steps.length })}</span></div>
-          <ol class="steps">${steps.map((s, i) => `<li class="step ${stepsDone.has(i) ? 'on' : ''}">
-            <button class="step-tick" data-step="${i}" aria-pressed="${stepsDone.has(i)}" aria-label="${t('Step {n} done', { n: i + 1 })}">${icon('check')}</button>
-            <div class="step-body"><span class="step-n">${t('Step {n}', { n: i + 1 })}</span><b>${esc(s.t)}</b><p>${esc(s.d)}</p></div>
-          </li>`).join('')}</ol>
-        </section>
-        ${L.safety?.length ? `<section class="callout safety"><span class="callout-ic">${icon('shield')}</span><div><b>${t('Stay safe')}</b><ul>${L.safety.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></section>` : ''}
+        ${steps.length ? '<section class="card steps-card" id="steps"></section>' : ''}
         ${rec ? `<section class="card"><h3 class="h-card">${icon('book')} ${esc(rec.title || t('My record'))}</h3>
           <div class="rec-wrap"><table class="rec"><thead><tr>${rec.cols.map(c => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>
           <tbody>${Array.from({ length: Math.max(rec.rows || 3, recVals.length) }, (_, r) => `<tr>${rec.cols.map((c, ci) => `<td><input data-r="${r}" data-c="${ci}" aria-label="${t('{col}, row {n}', { col: esc(c), n: r + 1 })}" value="${esc(recVals[r]?.[ci] || '')}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
@@ -165,18 +157,11 @@ export function activityPage(ctx, pid, n) {
     title: a.title, nav: 'projects', html,
     mount(el) {
       $('#play-lab', el)?.addEventListener('click', async () => { await launchLab(ctx, p, n, L); ctx.rerender(); });
-      $$('[data-step]', el).forEach(b => b.addEventListener('click', () => {
-        const i = +b.dataset.step;
-        const set = ticked();
-        const on = !set.has(i);
-        if (on) set.add(i); else set.delete(i);
-        pr.steps[n] = [...set].sort((x, y) => x - y);
-        saveWork();
-        b.setAttribute('aria-pressed', String(on));
-        b.closest('.step').classList.toggle('on', on);
-        $('#steps-count', el).textContent = t('{n} of {total} done', { n: set.size, total: steps.length });
-        if (on && set.size === steps.length) toast(st?.done ? t('All steps ticked.') : t('All steps done! Write your reflection and mark the activity as done.'));
-      }));
+      if (steps.length) drawSteps($('#steps', el), {
+        pid, n, L, done: ticked,
+        set(i, on) { const set = ticked(); if (on) set.add(i); else set.delete(i); pr.steps[n] = [...set].sort((x, y) => x - y); saveWork(); },
+        allDone: () => toast(st?.done ? t('All steps ticked.') : t('All steps done! Write your reflection and mark the activity as done.')),
+      });
       // Photos: saved as soon as they are chosen.
       const drawPhotos = () => {
         const items = activityPhotos(pr, n), host = $('#ph-list', el);

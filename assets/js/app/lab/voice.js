@@ -22,7 +22,8 @@ export const hasVoice = (text, lang) => recorded(lang).then(set => set.has(voice
 // One audio element for everything: phones let a page speak on its own only through an element
 // that a tap has already started, and one element means two lines never overlap.
 let el = null, turn = 0;
-export function stopVoice() { turn++; if (el) { el.pause(); el.onended = null; } }
+const synth = globalThis.speechSynthesis;
+export function stopVoice() { turn++; if (el) { el.pause(); el.onended = null; } synth?.cancel(); }
 /** Say a line if it is recorded. onChange(true/false) as it starts and stops. Resolves to whether it started. */
 export async function speak(text, lang, onChange = () => {}) {
   stopVoice();
@@ -33,4 +34,33 @@ export async function speak(text, lang, onChange = () => {}) {
   const off = () => { if (mine === turn) turn++; onChange(false); };
   el.onended = off; el.onpause = () => onChange(false);
   try { await el.play(); if (mine !== turn) return false; onChange(true); return true; } catch { onChange(false); return false; }
+}
+
+/* ---------- The device's own voice, for lesson steps (nothing is recorded for those) ---------- */
+// Voices that work on the device itself come first; then an Indian accent.
+function deviceVoice(lang) {
+  const rank = v => (v.localService ? 0 : 2) + (/[-_]IN/i.test(v.lang) ? 0 : 1);
+  return (synth?.getVoices() || []).filter(v => v.lang.toLowerCase().startsWith(lang)).sort((a, b) => rank(a) - rank(b))[0] || null;
+}
+let voicesReady = null; // browsers list their voices a moment after the page opens
+const waitVoices = () => (voicesReady ||= new Promise(res => {
+  if (!synth || synth.getVoices().length) { res(); return; }
+  synth.addEventListener?.('voiceschanged', () => res(), { once: true }); setTimeout(res, 1500);
+}));
+export const canSay = async lang => { if (!synth) return false; await waitVoices(); return !!deviceVoice(lang); };
+/** Read a text aloud with the device's voice, one sentence at a time (long texts are cut off otherwise). */
+export function say(text, lang, onChange = () => {}) {
+  stopVoice();
+  const mine = turn, voice = deviceVoice(lang), parts = String(text).match(/[^.!?।]+[.!?।]*/g)?.map(x => x.trim()).filter(x => /[\p{L}\p{N}]/u.test(x)) || [];
+  if (!voice || !parts.length) return false;
+  parts.forEach((p, i) => {
+    const u = new SpeechSynthesisUtterance(p);
+    u.voice = voice; u.lang = voice.lang; u.rate = .92;
+    const end = () => { if (mine === turn) { turn++; onChange(false); } };
+    if (i === parts.length - 1) u.onend = end;
+    u.onerror = end;
+    synth.speak(u);
+  });
+  onChange(true);
+  return true;
 }

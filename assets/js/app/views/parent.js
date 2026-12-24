@@ -3,7 +3,9 @@ import { FORMS, WEIGHTS, projectById } from '../../data/courses.js';
 import { db, school, section, childrenOf, projectsFor, lastActive } from '../store.js';
 import { projectScore, nextActivity, yearSummary, band } from '../scoring.js';
 import { esc, icon, art, ring, bar, fmtDate, timeAgo, daysUntil, FORM_COLOR, PART_COLOR } from '../ui.js';
-import { gallery, badges, bindViews } from './student.js';
+import { gallery, bindViews } from './student.js';
+import { badges, badgeChip } from '../badges.js';
+import { avatarHtml } from '../avatars.js';
 import { melaParentRows, bindMelaParent } from './mela.js';
 import { photoStrip, bindStrip, isPhoto } from '../photos.js';
 import { certsSection, bindCerts } from './certificates.js';
@@ -29,7 +31,7 @@ export function render(ctx) {
   // Families with more than one child switch between them here.
   const switcher = `<div class="kid-switch" role="group" aria-label="${t('Choose a child')}">${kids.map(k => {
     const sec = section(school(k.schoolId), k.sectionId);
-    return `<button class="kid ${k.id === kid.id ? 'on' : ''}" data-kid="${k.id}" aria-pressed="${k.id === kid.id}"><span class="avatar">${esc(k.name.split(' ').map(w => w[0]).join('').slice(0, 2))}</span><span><b>${esc(k.name.split(' ')[0])}</b><small>${t('Grade {g} · {section}', { g: sec?.grade, section: esc(sec?.name || '') })}</small></span></button>`;
+    return `<button class="kid ${k.id === kid.id ? 'on' : ''}" data-kid="${k.id}" aria-pressed="${k.id === kid.id}">${avatarHtml(k)}<span><b>${esc(k.name.split(' ')[0])}</b><small>${t('Grade {g} · {section}', { g: sec?.grade, section: esc(sec?.name || '') })}</small></span></button>`;
   }).join('')}</div>`;
   return { ...out, html: switcher + out.html, mount(el, c) {
     el.querySelectorAll('[data-kid]').forEach(b => b.addEventListener('click', () => { try { localStorage.setItem(CHILD_KEY, b.dataset.kid); } catch { /* ignore */ } ctx.rerender(); }));
@@ -90,7 +92,7 @@ function overview(ctx, kid, { ids, prog, year, sch }) {
       <section class="card"><h2 class="h-card">${icon('bell')} ${t('Teacher feedback')}</h2>
         ${fb.length ? `<ul class="feed">${fb.map(f => `<li><b>${esc(f.by)}</b> <small class="muted">· ${esc(f.p)} · ${timeAgo(f.at)}</small><p>${esc(f.text)}</p></li>`).join('')}</ul>` : `<p class="muted">${t('No feedback yet.')}</p>`}
         <h2 class="h-card">${icon('trophy')} ${t('Badges earned')}</h2>
-        <div class="badges">${bs.length ? bs.map(b => `<span class="bdg got" title="${esc(b.how)}"><i>${b.emoji}</i><small>${esc(b.name)}</small></span>`).join('') : `<p class="muted">${t('None yet.')}</p>`}</div>
+        <div class="badges">${bs.length ? bs.map(badgeChip).join('') : `<p class="muted">${t('None yet.')}</p>`}</div>
       </section>
     </div>
     <section class="card mela-card"><div><h2 class="h-card">${icon('star')} ${t('Kaushal Mela')}</h2><p>${t("The school's skill fair, where {name} will show their projects to families. Save the date: <b>{date}</b>.", { name: esc(first), date: fmtDate(new Date(`${sch.melaDate}T09:00:00`).getTime(), { day: 'numeric', month: 'long', year: 'numeric' }) })}</p>${melaParentRows(kid, ids)}</div><b class="mela-days">${Math.max(0, daysUntil(sch.melaDate))}<small>${t('days to go')}</small></b></section>`,

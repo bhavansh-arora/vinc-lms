@@ -1,10 +1,11 @@
 // Profile page for every role: details, User ID, password, and the codes that link accounts
 // (a student's family code, a school's teacher joining code, a parent's linked children).
-import { save, school, section, childrenOf, parentsOf, sectionsOf, updateProfile, changePassword, linkChildByCode, newFamilyCode, checkLogin, normLogin, log, syncNow, isRemote, isDemo } from '../store.js';
+import { save, school, section, childrenOf, parentsOf, sectionsOf, updateProfile, setAvatar, changePassword, linkChildByCode, newFamilyCode, checkLogin, normLogin, log, syncNow, isRemote, isDemo } from '../store.js';
 import { $, $$, esc, icon, toast, fmtDate, timeAgo, bindCopy } from '../ui.js';
 import { bindFields, setErr, shake, busy, strength } from '../auth.js';
 import { codeCard, bindCodeCards } from './shared.js';
 import { t, isHi } from '../../i18n.js';
+import { AVATARS, AVATAR_BG, avatarHtml, avatarName, avatarSvg, parseAvatar } from '../avatars.js';
 
 const ROLE = { student: t('Student'), parent: t('Parent'), teacher: t('Teacher'), school: t('School coordinator'), admin: t('VINC Lab admin') };
 const secName = s => s ? t('Grade {g} · {name}', { g: s.grade, name: s.name }) : '';
@@ -44,7 +45,7 @@ export function render(ctx) {
     html: `
     ${me.pwTemp ? `<p class="callout warn" id="temp-note">${icon('alert')} <span>${t('<b>You are using a temporary password.</b> Choose your own password below to keep your account safe.')}</span></p>` : ''}
     <section class="hero-card profile-hero">
-      <span class="avatar xl">${esc(me.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase())}</span>
+      ${avatarHtml(me, 'xl')}
       <div class="hc-copy">
         <p class="eyebrow">${esc(ROLE[me.role])}${where ? ` · ${esc(where)}` : ''}</p>
         <h2>${esc(me.name)}</h2>
@@ -55,6 +56,7 @@ export function render(ctx) {
         </div>
       </div>
     </section>
+    ${me.role === 'student' ? characterCard(me) : ''}
     <div class="grid-2 profile-grid">
       <section class="card">
         <h2 class="h-card">${icon('user')} ${t('Your details')}</h2>
@@ -82,6 +84,10 @@ export function render(ctx) {
     </div>`,
     mount(el) {
       bindCopy(el);
+      const pick = v => { setAvatar(me, v); ctx.rerender(); };
+      $$('[data-char]', el).forEach(b => b.addEventListener('click', () => pick(`${b.dataset.char}.${parseAvatar(me.avatar)?.c ?? AVATARS.indexOf(b.dataset.char) % AVATAR_BG.length}`)));
+      $$('[data-col]', el).forEach(b => b.addEventListener('click', () => pick(`${parseAvatar(me.avatar).k}.${b.dataset.col}`)));
+      $('#char-off', el)?.addEventListener('click', () => pick(''));
       const df = $('#pf-details', el);
       bindFields(df);
       const hint = $('#h-login', df);
@@ -133,6 +139,14 @@ export function render(ctx) {
   };
 }
 
+// A student's character: tap one to use it, then pick its colour. Saved at once.
+function characterCard(me) {
+  const a = parseAvatar(me.avatar), c = a?.c ?? 0;
+  return `<section class="card char-card" id="character"><h2 class="h-card">${icon('sparkle')} ${t('Your character')}</h2>
+    <p class="muted">${t('Pick one to show in place of your initials. Your teacher and parents will see it too.')}</p>
+    <div class="char-grid" role="group" aria-label="${t('Your character')}">${AVATARS.map(k => `<button type="button" data-char="${k}" aria-pressed="${a?.k === k}" aria-label="${esc(avatarName(k))}"><span class="avatar pic" style="background:${AVATAR_BG[c]}">${avatarSvg(k)}</span><small>${esc(avatarName(k))}</small></button>`).join('')}</div>
+    <div class="char-foot" ${a ? '' : 'hidden'}><span>${t('Colour')}</span>${AVATAR_BG.map((b, i) => `<button type="button" class="char-c" data-col="${i}" aria-pressed="${!!a && i === c}" aria-label="${t('Colour {n}', { n: i + 1 })}" style="background:${b}"></button>`).join('')}<button type="button" class="linkish" id="char-off">${t('Use my initials')}</button></div></section>`;
+}
 function roleCard(me, sch) {
   if (me.role === 'student') {
     const parents = parentsOf(me);
@@ -148,7 +162,7 @@ function roleCard(me, sch) {
     const kids = childrenOf(me);
     return `<section class="card">
       <h2 class="h-card">${icon('users')} ${t('Your children')}</h2>
-      <ul class="kid-list">${kids.map(k => { const s = school(k.schoolId); const sec = section(s, k.sectionId); return `<li><span class="avatar">${esc(k.name.split(' ').map(w => w[0]).join('').slice(0, 2))}</span><span><b>${esc(k.name)}</b><small class="muted">${esc(secName(sec))} · ${esc(s?.name || '')}</small></span></li>`; }).join('') || `<li class="muted">${t('No child linked yet.')}</li>`}</ul>
+      <ul class="kid-list">${kids.map(k => { const s = school(k.schoolId); const sec = section(s, k.sectionId); return `<li>${avatarHtml(k)}<span><b>${esc(k.name)}</b><small class="muted">${esc(secName(sec))} · ${esc(s?.name || '')}</small></span></li>`; }).join('') || `<li class="muted">${t('No child linked yet.')}</li>`}</ul>
       <form id="link-f" class="link-form" novalidate>
         <div class="field" data-field="code"><div class="label-row"><label for="f-code">${t('Link another child')}</label></div>
           <div class="input-ic">${icon('link')}<input id="f-code" name="code" maxlength="6" placeholder="${t('Family code')}" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-describedby="e-code"></div><small class="err" id="e-code"></small></div>

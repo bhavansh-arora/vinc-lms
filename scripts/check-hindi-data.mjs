@@ -63,4 +63,18 @@ for (const [name, en, hi] of pairs) {
   for (const l of out.slice(0, 40)) console.log('   ✗ ' + l);
   for (const l of sameList) console.log('   · untranslated ' + l);
 }
+
+// Every lesson step has a picture that exists (pics.js), so a changed lesson cannot show the wrong one.
+{
+  const { STEP_PICS } = await import('../assets/js/data/lessons/pics.js'), { hasSprite } = await import('../assets/js/app/lab/sprites.js');
+  let bad = 0, n = 0;
+  for (const g of [6, 7, 8]) for (let p = 1; p <= 6; p++) {
+    const pid = `g${g}p${p}`, { LESSONS } = await import(`../assets/js/data/lessons/${pid}.js`);
+    for (const [a, L] of Object.entries(LESSONS)) {
+      const pics = (STEP_PICS[pid]?.[a] || '').split(' ').filter(Boolean); n += pics.length;
+      if (pics.length !== (L.steps || []).length || pics.some(x => !hasSprite(x))) { bad++; console.log(`   ✗ pictures for ${pid} activity ${a}: ${pics.length} for ${(L.steps || []).length} steps`); }
+    }
+  }
+  problems += bad; console.log(`step pictures: ${bad ? `${bad} lesson(s) to fix` : `${n} OK`}`);
+}
 process.exit(problems ? 1 : 0);

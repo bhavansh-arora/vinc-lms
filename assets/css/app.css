@@ -119,17 +119,7 @@ a.mini:hover { border-color: var(--f); }
 .form-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--f); display: inline-block; }
 
 /* Badges */
-.badges { display: flex; flex-wrap: wrap; gap: 10px; }
-.bdg { width: 84px; display: grid; justify-items: center; gap: 4px; text-align: center; filter: grayscale(1); opacity: .45; }
-.bdg i { font-style: normal; font-size: 1.7rem; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 18px; background: var(--paper-2); }
-.bdg small { font-size: .75rem; line-height: 1.2; color: var(--ink-2); }
-.bdg.got { filter: none; opacity: 1; }
-.bdg.got i { background: var(--brand-soft); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--brand) 35%, transparent); }
-.badge-list { list-style: none; padding: 0; display: grid; gap: 8px; }
-.badge-list li { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 12px; background: var(--paper); opacity: .6; }
-.badge-list li.got { opacity: 1; background: var(--brand-soft); }
-.badge-list i { font-style: normal; font-size: 1.5rem; }
-.badge-list div { flex: 1; } .badge-list b { display: block; } .badge-list small { color: var(--muted); }
+/* badges: learn.css */
 .feed { list-style: none; padding: 0; display: grid; gap: 12px; }
 .feed li p { margin: 4px 0 0; color: var(--ink-2); }
 .feed.compact { gap: 8px; font-size: var(--t-small); }
@@ -530,7 +520,7 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--b
 .view.entering .bar i { animation: bar-grow 1s var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * var(--stagger) + var(--j, 0) * 45ms + 200ms); }
 .view.entering .ring-val { animation: ring-in 1.3s var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * var(--stagger) + 120ms); }
 .view.entering .heat td.on { animation: cell-pop var(--dur-3) var(--ease-spring) backwards; animation-delay: calc(var(--i, 0) * var(--stagger) + var(--r, 0) * 24ms + 220ms); }
-.view.entering .bdg.got i { animation: badge-pop var(--dur-4) var(--ease-spring) backwards; animation-delay: calc(var(--i, 0) * var(--stagger) + var(--j, 0) * 60ms + 200ms); }
+.view.entering .bdg.got .medal { animation: badge-pop var(--dur-4) var(--ease-spring) backwards; animation-delay: calc(var(--i, 0) * var(--stagger) + var(--j, 0) * 60ms + 200ms); }
 .app.shell-in .side { animation: side-in var(--dur-4) var(--ease-out) backwards; }
 .app.shell-in .top { animation: fade-in var(--dur-3) var(--ease-out) 60ms backwards; }
 
