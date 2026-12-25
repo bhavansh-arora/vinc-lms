@@ -16,8 +16,9 @@ Light and dark mode follow the device setting automatically.
 
 ### Landing page (interactive parts)
 - **Hero**: bubbles and a node network drift behind the page and lean toward the
-  pointer. The three forms of work orbit the VINC Lab funnel; tap one to see its
-  Grade 6 projects.
+  pointer. A 3D workshop turns beside the headline: a garden, a catapult and a food
+  stall, one for each form of work. Drag to turn it; tap a station or its button to
+  see its projects in Grades 6–8 (see Landing page 3D scene).
 - **Courses**: Grade 6, 7 and 8 tabs, each with six animated project cards.
   Filter by form of work, or open a card for its activities (with textbook
   pages), materials, safety, careers and assessment.
@@ -335,6 +336,22 @@ lab-dev.html          Developer page: ?type=sort opens a sample of that lab type
 
 Each course file has the same shape: projects with activities (title, page,
 task), goals, materials, safety, careers, viva prompts and a 10-question quiz.
+
+### Landing page 3D scene
+`assets/js/hero3d.js` draws the workshop in code with [three.js](https://threejs.org) (MIT licence, kept in
+`assets/vendor/three/`, so no outside site is used). It loads after the page is ready. The still
+picture `assets/img/workshop.webp` shows first, and stays when the visitor's device asks for less
+motion or less data, has no 3D graphics, or turns out to be too slow. The scene stops while it is
+off screen.
+
+After changing the scene, make the picture again. If it needs another part of three.js, add the
+part to `scripts/three-entry.js` and bundle again:
+
+```sh
+node scripts/workshop-still.cjs http://127.0.0.1:8000     # the site must be running; needs Playwright
+npm i --no-save three@0.188.0 esbuild
+npx esbuild scripts/three-entry.js --bundle --format=esm --minify --outfile=assets/vendor/three/three.min.js
+```
 
 ## Preview locally
 

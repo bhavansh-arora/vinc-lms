@@ -75,7 +75,7 @@ section { padding: clamp(64px, 9vw, 112px) 0; position: relative; }
 .scribble { position: absolute; left: -2%; bottom: -0.18em; width: 104%; height: .32em; overflow: visible; }
 .scribble path { fill: none; stroke: var(--amber); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: lp-draw 1.1s var(--ease-in-out) 1.05s forwards; }
 @keyframes lp-draw { to { stroke-dashoffset: 0; } }
-/* Entrance: label, then the headline word by word, then lead, chip, buttons and stats; the orbit settles in alongside. */
+/* Entrance: label, then the headline word by word, then lead, chip, buttons and stats; the workshop settles in alongside. */
 .hero-copy > * { animation: lp-rise var(--dur-4) var(--ease-out) backwards; animation-delay: var(--hd, 0ms); }
 .hero-copy > h1 { animation: none; }
 .hero-copy > .label { --hd: 60ms; }
@@ -95,30 +95,35 @@ section { padding: clamp(64px, 9vw, 112px) 0; position: relative; }
 .hero-stats .count { display: inline-block; font-variant-numeric: tabular-nums; }
 .hero-stats dd { margin: 4px 0 0; font-size: var(--t-small); color: var(--muted); line-height: 1.35; }
 
-/* Orbit: planets are placed by landing.js every frame; the rotation speed eases to a stop on hover. */
-.orbit-wrap { display: grid; justify-items: center; gap: 18px; animation: lp-orbit-in 1.1s var(--ease-out) .2s backwards; }
-@keyframes lp-orbit-in { from { opacity: 0; scale: .92; } }
-.orbit { position: relative; width: min(460px, 86vw); aspect-ratio: 1; }
-.ring { position: absolute; inset: 8%; border-radius: 50%; border: 2px dashed color-mix(in srgb, var(--ink) 18%, transparent); animation: lp-turn 60s linear infinite; }
-.ring.r2 { inset: 24%; border-style: solid; border-color: color-mix(in srgb, var(--amber) 30%, transparent); animation-duration: 40s; animation-direction: reverse; }
-@keyframes lp-turn { to { transform: rotate(360deg); } }
-.core { position: absolute; inset: 28%; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 40% 35%, var(--card), var(--paper-2)); box-shadow: var(--shadow), inset 0 0 0 1px var(--line); }
-.core-mark { width: 74%; overflow: visible; }
-.core .liquid { fill: var(--teal); animation: lp-wave 3s linear infinite; }
-@keyframes lp-wave { from { transform: translateX(0); } to { transform: translateX(40px); } }
-.core .bub circle { fill: var(--teal-2); animation: lp-bubble 2.6s cubic-bezier(.33, 0, .67, .33) infinite; }
-.core .bub circle:nth-child(2) { animation-delay: -1.9s; } .core .bub circle:nth-child(3) { animation-delay: -1.3s; } .core .bub circle:nth-child(4) { animation-delay: -.7s; }
-@keyframes lp-bubble { 0% { transform: translateY(18px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-34px); opacity: 0; } }
-.planet { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: inline-flex; align-items: center; gap: .5em; padding: .55em .95em .55em .55em; border-radius: 999px; border: 2px solid var(--f); background: var(--card); color: var(--ink); font-weight: 700; font-size: .95rem; cursor: pointer; box-shadow: var(--shadow-sm); transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out), scale var(--dur-3) var(--ease-spring), box-shadow var(--dur-3) var(--ease-out); white-space: nowrap; will-change: transform; }
-.planet .pi { width: 30px; height: 30px; border-radius: 50%; background: var(--f); display: grid; place-items: center; color: #fff; transition: background-color var(--dur-2) var(--ease-out), rotate var(--dur-4) var(--ease-out); }
-.planet .pi svg { width: 18px; height: 18px; }
-.planet[aria-pressed="true"] { background: var(--f); color: #fff; scale: 1.06; box-shadow: var(--shadow); }
-.planet[aria-pressed="true"] .pi { background: rgba(255,255,255,.22); }
-.orbit-caption { text-align: center; max-width: 30em; min-height: 5.5em; }
-.orbit-caption strong { display: block; font: 600 1.2rem/1.3 var(--display); }
-.orbit-caption .pills { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 8px; }
-.orbit-caption .pills a { text-decoration: none; transition: background-color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out), translate var(--dur-2) var(--ease-out); }
-.orbit-caption .g-chip { background: var(--gc); color: #fff; border-color: transparent; }
+/* The 3D workshop: a still picture, the live scene over it (hero3d.js), and one button for each station. */
+.ws-wrap { display: grid; justify-items: center; gap: 14px; animation: lp-ws-in 1.1s var(--ease-out) .2s backwards; }
+@keyframes lp-ws-in { from { opacity: 0; scale: .92; } }
+.workshop { position: relative; width: min(560px, 94vw); aspect-ratio: 1080 / 940; margin: -18px 0 -4px; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.workshop::before { content: ""; position: absolute; left: 16%; right: 16%; bottom: 1%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgba(43, 26, 16, .3), transparent); }
+.ws-still, .ws-live { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ws-still { pointer-events: none; transition: opacity var(--dur-3) var(--ease-out); }
+.ws-live { opacity: 0; transition: opacity var(--dur-2) var(--ease-out); }
+.workshop.live .ws-live { opacity: 1; } .workshop.live .ws-still { opacity: 0; transition-delay: var(--dur-2); }
+.workshop.dragging { cursor: grabbing !important; }
+.ws-hint { position: absolute; right: 0; top: 12%; display: inline-flex; align-items: center; gap: .5em; padding: .35em .8em; border-radius: 999px; background: color-mix(in srgb, var(--card) 88%, transparent); border: 1px solid var(--line); font-size: .8rem; font-weight: 600; color: var(--ink-2); pointer-events: none; opacity: 0; transition: opacity var(--dur-3) var(--ease-out); }
+.ws-hint svg { width: 16px; height: 16px; }
+.workshop.live .ws-hint:not(.done) { opacity: 1; }
+.ws-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+@media (min-width: 861px) {
+  .hero-grid { align-items: start; } .hero-copy { padding-top: 26px; } /* so the headline stays put when the caption grows */
+  .ws-tags .ws-tag { font-size: .875rem; padding: .45em .8em .45em .45em; white-space: nowrap; } .ws-tags .pi { width: 27px; height: 27px; }
+}
+.ws-tag { display: inline-flex; align-items: center; gap: .5em; padding: .55em .95em .55em .55em; border-radius: 999px; border: 2px solid var(--f); background: var(--card); color: var(--ink); font-weight: 700; font-size: .95rem; cursor: pointer; box-shadow: var(--shadow-sm); transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out), scale var(--dur-3) var(--ease-spring), box-shadow var(--dur-3) var(--ease-out); white-space: nowrap; will-change: transform; }
+.ws-tag .pi { width: 30px; height: 30px; border-radius: 50%; background: var(--f); display: grid; place-items: center; color: #fff; transition: background-color var(--dur-2) var(--ease-out), rotate var(--dur-4) var(--ease-out); }
+.ws-tag .pi svg { width: 18px; height: 18px; }
+.ws-tag.front { background: color-mix(in srgb, var(--f) 16%, var(--card)); }
+.ws-tag[aria-pressed="true"] { background: var(--f); color: #fff; scale: 1.06; box-shadow: var(--shadow); }
+.ws-tag[aria-pressed="true"] .pi { background: rgba(255,255,255,.22); }
+.ws-caption { text-align: center; max-width: 30em; min-height: 5.5em; }
+.ws-caption strong { display: block; font: 600 1.2rem/1.3 var(--display); }
+.ws-caption .pills { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.ws-caption .pills a { text-decoration: none; transition: background-color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out), translate var(--dur-2) var(--ease-out); }
+.ws-caption .g-chip { background: var(--gc); color: #fff; border-color: transparent; }
 
 /* Ticker: landing.js eases the speed down to a stop on hover instead of freezing it. */
 .ticker { background: var(--ink); color: var(--paper); overflow: hidden; padding: 14px 0; }
@@ -681,9 +686,9 @@ section { padding: clamp(64px, 9vw, 112px) 0; position: relative; }
 @media (hover: hover) {
   .brand:hover { opacity: .85; }
   .btn:hover svg { translate: 3px 0; }
-  .planet:hover { background: var(--f); color: #fff; scale: 1.06; box-shadow: var(--shadow); }
-  .planet:hover .pi { rotate: -12deg; }
-  .orbit-caption .pills a:hover { background: var(--card); border-color: var(--amber); translate: 0 -1px; }
+  .ws-tag:hover { background: var(--f); color: #fff; scale: 1.06; box-shadow: var(--shadow); }
+  .ws-tag:hover .pi { rotate: -12deg; }
+  .ws-caption .pills a:hover { background: var(--card); border-color: var(--amber); translate: 0 -1px; }
   .timeline li:hover { transform: translateX(4px); box-shadow: var(--shadow); }
   .timeline li:not(.now):hover::before { background: var(--amber); }
   .grade-tabs button:hover:not([aria-selected="true"]):not([aria-pressed="true"]) { background: var(--paper-2); }
@@ -709,7 +714,7 @@ section { padding: clamp(64px, 9vw, 112px) 0; position: relative; }
 
 /* Press feedback comes after hover so a press always reads, on touch and mouse alike. */
 .menu-btn:active { transform: scale(.96); }
-.planet:active { scale: .97; transition-duration: var(--dur-1); }
+.ws-tag:active { scale: .97; transition-duration: var(--dur-1); }
 .grade-tabs button:active .gn { scale: .9; }
 .filter:active { transform: scale(.96); transition-duration: var(--dur-1); }
 .pcard:active { transform: translateY(-2px) scale(.985); transition-duration: var(--dur-1); }
@@ -737,7 +742,6 @@ section { padding: clamp(64px, 9vw, 112px) 0; position: relative; }
   .goal-web { width: min(300px, 100%); margin: 0 auto; }
   .road-head { flex-direction: column; align-items: flex-start; }
   .faq-chat { max-width: none; }
-  .orbit { width: min(380px, 92vw); }
   .road { grid-template-columns: 1fr; }
   .mock, .mock:hover { transform: none; }
 }
@@ -749,8 +753,8 @@ section { padding: clamp(64px, 9vw, 112px) 0; position: relative; }
   .enquiry { grid-template-columns: 1fr; }
   .cols2 { grid-template-columns: 1fr; }
   .pick-group .opts { grid-template-columns: 1fr; }
-  .planet { font-size: .82rem; padding: .45em .75em .45em .45em; }
-  .planet .pi { width: 24px; height: 24px; }
+  .ws-tag { font-size: .82rem; padding: .45em .75em .45em .45em; }
+  .ws-tag .pi { width: 24px; height: 24px; }
   .tl .seg-in { padding: 6px 8px; }
   .tl .seg b { font-size: .8rem; }
   .acts li { grid-template-columns: 30px 1fr; }

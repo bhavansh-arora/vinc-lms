@@ -33,7 +33,8 @@ export default {
   'Machines &amp; materials': 'मशीन और सामग्री',
   'Human services': 'मानव सेवाएँ',
   'Three forms of work': 'कार्य के तीन रूप',
-  'Every Kaushal Bodh year has one project from each. Tap a planet to see the projects in each grade.': 'कौशल बोध के हर साल में हर रूप से एक प्रोजेक्ट होता है। हर कक्षा के प्रोजेक्ट देखने के लिए किसी ग्रह पर टैप करें।',
+  "Every Kaushal Bodh year has one project from each. Choose one to see its projects in each grade.": "हर कौशल बोध वर्ष में तीनों से एक-एक प्रोजेक्ट होता है। कोई एक चुनें और हर कक्षा के प्रोजेक्ट देखें।",
+  "Drag to turn": "खींचकर घुमाएँ",
   'Two projects in every grade. Schools pick one each year.': 'हर कक्षा में दो प्रोजेक्ट। स्कूल हर साल इनमें से एक चुनते हैं।',
   'Grade {g}': 'कक्षा {g}',
 

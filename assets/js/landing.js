@@ -212,72 +212,52 @@ onScroll();
   size(); draw(0, 0); start();
 })();
 
-/* ---------- Orbit ----------
-   Planets are placed every frame from one angle. Hovering or focusing the orbit eases the speed down
-   to a stop (and back up on leave) instead of freezing it. On load, the planets glide out from the core. */
-(function orbit() {
-  const o = $('#orbit'); const planets = $$('.planet', o); const cap = $('#orbit-caption'); const core = $('.core', o);
+/* ---------- The 3D workshop ----------
+   The three buttons always work. The scene itself (hero3d.js and three.js, about 160 KB) loads once the page is
+   ready, and only where it will run well: with less motion or data saving on, without 3D graphics, or on a
+   device that turns out too slow, the still picture stays. */
+(function workshop() {
+  const box = $('#workshop'), tags = $$('.ws-tag'), cap = $('#ws-caption'), hint = $('.ws-hint', box);
   const ICON = { life: 'leaf', machines: 'gear', services: 'hand' };
-  planets.forEach(p => { $('.pi', p).innerHTML = icon(ICON[p.dataset.form]); });
-  const BASE = 0.008; // degrees per ms
-  let angle = -90, speed = 0, hover = false, focus = false, holdUntil = 0, last = 0, raf = 0, visible = true;
-  let intro = reduced() ? 1 : 0; const introAt = performance.now() + 420;
-  let px = 0, py = 0, tx = 0, ty = 0, rx = 0, ry = 0;
-  // Keep the wide planet labels inside the screen on phones: squeeze the orbit into an ellipse if needed.
-  function measure() {
-    const W = o.clientWidth, r = o.getBoundingClientRect();
-    const cx = r.left + W / 2, vw = document.documentElement.clientWidth;
-    const half = Math.max(...planets.map(p => p.offsetWidth)) / 2;
-    ry = W * 0.42;
-    rx = Math.max(W * 0.2, Math.min(ry, Math.min(cx, vw - cx) - half - 8));
-  }
-  const backOut = k => { const c1 = 1.25, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); };
-  function place() {
-    const e = intro >= 1 ? 1 : backOut(intro);
-    planets.forEach((p, i) => {
-      const a = (angle + i * 120) * Math.PI / 180;
-      p.style.transform = `translate(${(Math.cos(a) * rx * e).toFixed(2)}px, ${(Math.sin(a) * ry * e).toFixed(2)}px)`;
-      p.style.opacity = intro >= 1 ? '' : Math.min(1, intro * 2.5).toFixed(3);
-    });
-    core.style.transform = Math.abs(px) + Math.abs(py) < .01 ? '' : `translate(${px.toFixed(2)}px, ${py.toFixed(2)}px)`;
-  }
-  function tick(t) {
-    const dt = Math.min(50, t - (last || t)); last = t;
-    if (!reduced()) {
-      const target = hover || focus || t < holdUntil ? 0 : BASE;
-      speed += (target - speed) * (1 - Math.exp(-dt / 380));
-      angle += speed * dt;
-      if (intro < 1 && t > introAt) intro = Math.min(1, (t - introAt) / 1100);
-      const a = 1 - Math.exp(-dt / 160);
-      px += (tx - px) * a; py += (ty - py) * a;
-    } else { intro = 1; px = py = 0; }
-    place();
-    raf = visible && !reduced() ? requestAnimationFrame(tick) : 0;
-  }
-  const start = () => { if (!raf) { last = 0; raf = requestAnimationFrame(tick); } };
-  o.addEventListener('pointerenter', () => { hover = true; });
-  o.addEventListener('pointerleave', () => { hover = false; tx = ty = 0; });
-  o.addEventListener('pointerdown', () => { holdUntil = performance.now() + 6000; });
-  o.addEventListener('focusin', () => { focus = true; });
-  o.addEventListener('focusout', e => { focus = o.contains(e.relatedTarget); });
-  o.addEventListener('pointermove', e => {
-    const r = o.getBoundingClientRect();
-    tx = ((e.clientX - r.left) / r.width - .5) * 14; ty = ((e.clientY - r.top) / r.height - .5) * 14;
-  });
-  planets.forEach(p => p.addEventListener('click', () => {
-    planets.forEach(q => q.setAttribute('aria-pressed', q === p));
-    const f = FORMS[p.dataset.form];
+  let live = null, loading = false, gaveUp = false;
+  tags.forEach(b => { $('.pi', b).innerHTML = icon(ICON[b.dataset.form]); });
+  const choose = i => {
+    tags.forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+    live?.pick(i); hint.classList.add('done');
+    const f = FORMS[tags[i].dataset.form];
     swap(cap, () => {
       cap.innerHTML = `<strong>${esc(f.name)}</strong><span class="muted">${t('Two projects in every grade. Schools pick one each year.')}</span>
         ${GRADES.map(g => `<span class="pills"><span class="chip g-chip g${g}">${t('Grade {g}', { g })}</span>${projectsOfGrade(g).filter(x => x.form === f.key).map(x => `<a class="chip" href="#course" data-open="${x.id}">${esc(x.title)}</a>`).join('')}</span>`).join('')}`;
       $$('[data-open]', cap).forEach(a => a.addEventListener('click', e => { e.preventDefault(); openDrawer(a.dataset.open); }));
     });
-  }));
-  addEventListener('resize', () => { measure(); place(); });
-  document.fonts?.ready.then(() => { measure(); place(); });
-  new IntersectionObserver(es => { visible = es[es.length - 1].isIntersecting; if (visible) start(); }).observe(o);
-  RM.addEventListener('change', start);
-  measure(); place(); start();
+  };
+  tags.forEach((b, i) => b.addEventListener('click', () => choose(i)));
+  const front = i => tags.forEach((b, k) => b.classList.toggle('front', k === i));
+  function still() {
+    live?.stop(); live = null; front(-1); box.classList.remove('live');
+    const c = $('canvas', box); if (c) setTimeout(() => c.remove(), 500);
+  }
+  async function start() {
+    if (live || loading || gaveUp || reduced() || navigator.connection?.saveData) return;
+    loading = true;
+    const c = Object.assign(document.createElement('canvas'), { className: 'ws-live' });
+    c.setAttribute('aria-hidden', 'true');
+    try {
+      const { startWorkshop } = await import('./hero3d.js');
+      if (reduced()) return;
+      box.insertBefore(c, hint);
+      live = startWorkshop(c, { box, light: innerWidth < 760, onFront: front, onTap: choose, onDrag: () => hint.classList.add('done'), onStop: () => { gaveUp = true; still(); } });
+      box.classList.add('live');
+      const on = tags.findIndex(b => b.getAttribute('aria-pressed') === 'true'); if (on >= 0) live.pick(on);
+    } catch { gaveUp = true; c.remove(); } finally { loading = false; }
+  }
+  const soon = () => (window.requestIdleCallback ? requestIdleCallback(start, { timeout: 1500 }) : setTimeout(start, 300));
+  new IntersectionObserver((es, io) => {
+    if (!es.some(e => e.isIntersecting)) return;
+    io.disconnect();
+    if (document.readyState === 'complete') soon(); else addEventListener('load', soon, { once: true });
+  }).observe(box);
+  RM.addEventListener('change', () => { if (reduced()) still(); else start(); });
 })();
 
 /* ---------- Ticker: ease the speed down on hover rather than stopping dead ---------- */
