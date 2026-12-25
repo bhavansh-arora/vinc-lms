@@ -3,8 +3,8 @@
 import { isHi, t } from '../../i18n.js';
 import { FORMS, projectById } from '../../data/courses.js';
 import { progress, save, saveWork, isDemo, log } from '../store.js';
-import { activityPhotos, addActivityPhoto, photoStrip, bindStrip, readPhoto, titleOf, PHOTOS_PER_ACTIVITY } from '../photos.js';
-import { $, $$, esc, icon, art, toast, confetti, fmtDate } from '../ui.js';
+import { activityPhotos, addActivityWork, isPhoto, photoStrip, bindStrip, readPhoto, titleOf, PHOTOS_PER_ACTIVITY } from '../photos.js';
+import { $, $$, esc, icon, art, toast, confetti, fmtDate, modal } from '../ui.js';
 import { drawSteps, loadStepArt } from './steps.js';
 
 /* ---------- Lessons are loaded per project, on demand ---------- */
@@ -137,10 +137,12 @@ export function activityPage(ctx, pid, n) {
       </div>
       <aside class="act-side">
         <section class="card my-photos">
-          <h3 class="h-card">${icon('camera')} ${t('Photos of my work')}</h3>
-          <p class="muted small">${t('Show what you made or did. Your teacher and parents can see these.')}</p>
+          <h3 class="h-card">${icon('folder')} ${t('Show my work')}</h3>
+          <p class="muted small">${t('Choose any way you like. A photo, a drawing and a note all count the same, and your teacher and parents can see them.')}</p>
           <div id="ph-list"></div>
-          <label class="btn btn-ghost ph-add" id="ph-add"><input type="file" id="ph-file" accept="image/*" multiple>${icon('camera')} <span>${t('Add a photo')}</span></label>
+          <div class="work-add" id="work-add"><label class="btn btn-ghost ph-add" id="ph-add"><input type="file" id="ph-file" accept="image/*" multiple>${icon('camera')} <span>${t('Add a photo')}</span></label>
+          <button type="button" class="btn btn-ghost" id="add-draw">${icon('edit')} ${t('Draw it')}</button>
+          <button type="button" class="btn btn-ghost" id="add-text">${icon('book')} ${t('Write about it')}</button></div>
         </section>
         <section class="card reflect">
           <h3 class="h-card">${icon('star')} ${t('My reflection')}</h3>
@@ -169,11 +171,11 @@ export function activityPage(ctx, pid, n) {
       });
       // Photos: saved as soon as they are chosen.
       const drawPhotos = () => {
-        const items = activityPhotos(pr, n), host = $('#ph-list', el);
-        host.innerHTML = items.length ? `${photoStrip(items, 'mine')}<ul class="ph-caps">${items.map(it => `<li><input data-cap="${esc(it.id)}" maxlength="200" value="${esc(it.text || '')}" placeholder="${t('What does this show?')}" aria-label="${t('Caption for {title}', { title: esc(titleOf(it)) })}"><button type="button" class="icon-btn" data-rm="${esc(it.id)}" aria-label="${t('Remove this photo')}">${icon('trash')}</button></li>`).join('')}</ul>` : '';
-        bindStrip(host, items);
-        $('#ph-add', el).hidden = items.length >= PHOTOS_PER_ACTIVITY;
-        $$('[data-cap]', host).forEach(i => i.addEventListener('change', () => { const it = pr.portfolio.find(x => x.id === i.dataset.cap); if (it) { it.text = i.value.trim(); saveWork(); if (!isDemo()) toast(t('Caption saved.')); } }));
+        const items = activityPhotos(pr, n), pics = items.filter(isPhoto), host = $('#ph-list', el);
+        host.innerHTML = items.length ? `${pics.length ? photoStrip(pics, 'mine') : ''}<ul class="ph-caps">${items.map(it => `<li>${isPhoto(it) ? `<input data-cap="${esc(it.id)}" maxlength="200" value="${esc(it.text || '')}" placeholder="${t('What does this show?')}" aria-label="${t('Caption for {title}', { title: esc(titleOf(it)) })}">` : `<textarea data-cap="${esc(it.id)}" rows="3" maxlength="600" aria-label="${t('My note')}">${esc(it.text || '')}</textarea>`}<button type="button" class="icon-btn" data-rm="${esc(it.id)}" aria-label="${isPhoto(it) ? t('Remove this photo') : t('Remove this note')}">${icon('trash')}</button></li>`).join('')}</ul>` : '';
+        bindStrip(host, pics);
+        $('#work-add', el).hidden = items.length >= PHOTOS_PER_ACTIVITY;
+        $$('[data-cap]', host).forEach(i => i.addEventListener('change', () => { const it = pr.portfolio.find(x => x.id === i.dataset.cap); if (it) { it.text = i.value.trim(); saveWork(); if (!isDemo()) toast(t('Saved.')); } }));
         $$('[data-rm]', host).forEach(b => b.addEventListener('click', () => {
           if (!confirm(t('Remove this item from your portfolio?'))) return;
           const i = pr.portfolio.findIndex(x => x.id === b.dataset.rm); if (i >= 0) pr.portfolio.splice(i, 1);
@@ -181,6 +183,22 @@ export function activityPage(ctx, pid, n) {
         }));
       };
       drawPhotos();
+      // For students without a camera: draw it, or write about it. Neither needs a file.
+      const keepWork = work => {
+        addActivityWork(a, pr, work);
+        log(ctx.me.name, `added "${a.title}" to the ${p.title} portfolio`, ctx.me.schoolId);
+        if (!saveWork()) { pr.portfolio.pop(); toast(t('Storage is full. Try a smaller photo or remove an item.'), 'bad'); return false; }
+        toast(t('Added to your portfolio.'));
+        if (el.isConnected) drawPhotos(); else ctx.rerender();
+        return true;
+      };
+      $('#add-draw', el).addEventListener('click', async () => { const img = await (await import('./draw.js')).drawPad(a.title); if (img) keepWork({ img }); });
+      $('#add-text', el).addEventListener('click', () => {
+        const key = `${draftKey}|work`, d = modal(`<h2>${t('Write about it')}</h2><p class="muted small">${esc(a.title)}</p><label for="wk-text">${t('Tell what you made or did: what you used, how it looks and how it worked.')}</label><textarea id="wk-text" rows="6" maxlength="600">${esc(drafts.get(key) || '')}</textarea><div class="modal-actions"><button type="button" class="btn btn-ghost" data-no>${t('Cancel')}</button><button type="button" class="btn btn-brand" data-yes>${icon('check')} ${t('Save')}</button></div>`);
+        const box = $('#wk-text', d); box.focus(); box.addEventListener('input', () => drafts.set(key, box.value));
+        $('[data-no]', d).addEventListener('click', () => d.close());
+        $('[data-yes]', d).addEventListener('click', () => { const text = box.value.trim(); if (!text) { box.focus(); toast(t('Write a line or two first.'), 'warn'); return; } if (keepWork({ text })) { drafts.delete(key); d.close(); } });
+      });
       $('#ph-file', el).addEventListener('change', async e => {
         const files = [...e.target.files], room = PHOTOS_PER_ACTIVITY - activityPhotos(pr, n).length;
         e.target.value = '';
@@ -189,7 +207,7 @@ export function activityPage(ctx, pid, n) {
         let added = 0;
         for (const f of files.slice(0, room)) {
           let img; try { img = await readPhoto(f); } catch (err) { toast(err.message, 'bad'); continue; }
-          addActivityPhoto(a, pr, img);
+          addActivityWork(a, pr, { img });
           if (!added) log(ctx.me.name, `added "${a.title}" to the ${p.title} portfolio`, ctx.me.schoolId); // one line, however many photos
           if (!saveWork()) { pr.portfolio.pop(); toast(t('Storage is full. Try a smaller photo or remove an item.'), 'bad'); break; }
           added++;

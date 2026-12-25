@@ -76,7 +76,7 @@ function overview(ctx, kid, { ids, prog, year, sch }) {
       <div class="hc-ring">${ring(year.activityPct, { size: 150, stroke: 14, sub: t('of the year') })}</div>
     </section>
     <section class="card latest-work"><div class="card-head"><h2 class="h-card">${icon('camera')} ${t("{name}'s latest work", { name: esc(first) })}</h2>${all.length ? `<a class="btn btn-ghost btn-sm" href="#/parent/work">${t('See all ({n})', { n: all.length })}</a>` : ''}</div>
-      ${pics.length ? photoStrip(pics) : `<p class="muted">${t('No photos yet. {name} can add photos of their work from any activity.', { name: esc(first) })}</p>`}</section>
+      ${pics.length ? photoStrip(pics) : `<p class="muted">${t('Nothing here yet. {name} can show their work in any activity with a photo or a drawing.', { name: esc(first) })}</p>`}</section>
     <h2 class="h-sec">${t('Projects')}</h2>
     <div class="ptiles">${ids.map(id => {
       const p = projectById(id), sc = projectScore(prog[id], id), nx = nextActivity(prog[id], id);

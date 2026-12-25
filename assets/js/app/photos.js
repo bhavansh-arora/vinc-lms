@@ -69,8 +69,9 @@ export const PHOTOS_PER_ACTIVITY = 4;
 // Big enough to look at closely on the server; smaller where everything must fit in the browser.
 export const readPhoto = file => (isRemote() ? resizeImage(file, 1100, .78) : resizeImage(file));
 export const activityPhotos = (pr, n) => (pr?.portfolio || []).filter(x => x.act === n);
-export function addActivityPhoto(a, pr, img) {
-  const it = { id: uid('pf'), kind: 'photo', img, title: toEnglishTitles(a.title), text: '', at: Date.now(), act: a.n };
+/** A photo, a drawing (both `img`) or a written note (`text`) for an activity. They count the same in the portfolio. */
+export function addActivityWork(a, pr, { img = null, text = '' }) {
+  const it = { id: uid('pf'), kind: img ? 'photo' : 'note', img, title: toEnglishTitles(a.title), text, at: Date.now(), act: a.n };
   pr.portfolio.push(it);
   return it;
 }

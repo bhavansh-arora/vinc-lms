@@ -176,6 +176,9 @@ portal:
   a guide called Vinci, sounds (with mute), up to 3 stars and confetti. Stars are
   saved, shown on the activity list, and earn the "Lab explorer" and "Lab star"
   badges. Designs made in a lab can be saved to the portfolio.
+- **No camera needed**: a student shows their work with a photo, a drawing made on the page or a
+  written note, and all three count the same in the portfolio. Lessons that mention a phone or
+  camera say what to do without one (`assets/js/data/nocamera.js`).
 - **A challenge level** for every lab, offered after a win ("Try a harder one") and on the
   activity page. It is the same lab with less help or a harder job: bigger sums, clues in place
   of names, "why does it go here?" questions, a smaller target, fewer blocks. Its stars are kept

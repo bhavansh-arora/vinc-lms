@@ -2,7 +2,8 @@
 // "See all steps" switches to the full list, and the choice is remembered on this device.
 import { $, $$, esc, icon } from '../ui.js';
 import { isHi, t } from '../../i18n.js';
-import { canSay, say, stopVoice } from '../lab/voice.js';
+import { NEEDS, EN, HI } from '../../data/nocamera.js';
+import { canSay, isSaying, say, stopVoice } from '../lab/voice.js';
 
 let art = null; // { sprite, pics }, loaded with the first lesson
 export const loadStepArt = () => art || Promise.all([import('../lab/sprites.js'), import('../../data/lessons/pics.js')]).then(([s, p]) => { art = { sprite: s.sprite, pics: p.STEP_PICS }; });
@@ -14,15 +15,20 @@ const KEY = 'vinclab:steps';
 let all = false; try { all = localStorage.getItem(KEY) === 'all'; } catch { /* storage blocked */ }
 export const showsAll = () => all;
 const place = new Map();    // where each lesson was left, so a redraw stays on the same step
+let now = null;             // what is being read: { id, show }, so a redraw does not start it again
 let reading = false;        // once "Read to me" is on, each new step is read as it opens
 addEventListener('hashchange', () => { reading = false; stopVoice(); });
 
+// No activity may need a camera or a computer: the lesson says what to do instead.
+const noCam = text => `<p class="no-cam"><b>${t('No phone or camera?')}</b> ${esc(text)}</p>`;
+const noCamReady = () => t('You can still do this activity. Draw or write instead of taking photos, or share a phone in your group.');
 const needHtml = L => (L.need?.length ? `<h4>${icon('flask')} ${t("You'll need")}</h4><ul class="need">${L.need.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
 const safeHtml = L => (L.safety?.length ? `<div class="callout safety"><span class="callout-ic">${icon('shield')}</span><div><b>${t('Stay safe')}</b><ul>${L.safety.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>` : '');
 
 /** Draws the steps into host. o: { pid, n, L, done(): Set of ticked steps, set(i, on), allDone() } */
 export function drawSteps(host, o) {
   const { pid, n, L } = o, steps = L.steps || [], key = `${pid}|${n}`, last = steps.length;
+  const other = (isHi() ? HI : EN)[`${pid}#${n}`] || {}, needs = NEEDS.includes(`${pid}#${n}`), ready = needs ? noCam(noCamReady()) : '';
   const first = L.need?.length || L.safety?.length ? -1 : 0;   // -1 is the "get ready" page
   const start = () => { const d = o.done(); if (!d.size) return first; const i = steps.findIndex((_, x) => !d.has(x)); return i < 0 ? last : i; };
   if (!place.has(key)) place.set(key, start());
@@ -33,9 +39,9 @@ export function drawSteps(host, o) {
 
   if (all) {
     const d = o.done();
-    host.innerHTML = `${needHtml(L)}${safeHtml(L)}${head}<ol class="steps">${steps.map((s, i) => `<li class="step ${d.has(i) ? 'on' : ''}">
+    host.innerHTML = `${needHtml(L)}${ready}${safeHtml(L)}${head}<ol class="steps">${steps.map((s, i) => `<li class="step ${d.has(i) ? 'on' : ''}">
         <button class="step-tick" data-step="${i}" aria-pressed="${d.has(i)}" aria-label="${t('Step {n} done', { n: i + 1 })}">${icon('check')}</button>
-        <div class="step-body"><span class="step-n">${t('Step {n}', { n: i + 1 })}</span><b>${esc(s.t)}</b><p>${esc(s.d)}</p></div><span class="step-pic">${pic(pid, n, i)}</span></li>`).join('')}</ol>`;
+        <div class="step-body"><span class="step-n">${t('Step {n}', { n: i + 1 })}</span><b>${esc(s.t)}</b><p>${esc(s.d)}</p>${other[i + 1] ? noCam(other[i + 1]) : ''}</div><span class="step-pic">${pic(pid, n, i)}</span></li>`).join('')}</ol>`;
     mode();
     $$('[data-step]', host).forEach(b => b.addEventListener('click', () => {
       const i = +b.dataset.step, on = !o.done().has(i);
@@ -46,9 +52,9 @@ export function drawSteps(host, o) {
 
   const i = Math.min(Math.max(place.get(key), first), last), d = o.done(), s = steps[i];
   const pages = [...(first < 0 ? [-1] : []), ...steps.keys()];
-  const body = i === -1 ? `<div class="sp-copy"><span class="step-n">${t('Before you start')}</span><h4 class="sp-t" tabindex="-1">${t('Get ready')}</h4>${needHtml(L)}${safeHtml(L)}</div>`
-    : i === last ? `<div class="sp-pic">${pic(pid, n)}</div><div class="sp-copy"><span class="step-n">${count()}</span><h4 class="sp-t" tabindex="-1">${d.size === steps.length ? t('You did every step!') : t("That's the last step")}</h4><p>${t('Now add a photo of your work, write your reflection and mark the activity as done.')}</p></div>`
-      : `<div class="sp-pic">${pic(pid, n, i)}</div><div class="sp-copy"><span class="step-n">${t('Step {n} of {total}', { n: i + 1, total: steps.length })}</span><h4 class="sp-t" tabindex="-1">${esc(s.t)}</h4><p>${esc(s.d)}</p></div>`;
+  const body = i === -1 ? `<div class="sp-copy"><span class="step-n">${t('Before you start')}</span><h4 class="sp-t" tabindex="-1">${t('Get ready')}</h4>${needHtml(L)}${ready}${safeHtml(L)}</div>`
+    : i === last ? `<div class="sp-pic">${pic(pid, n)}</div><div class="sp-copy"><span class="step-n">${count()}</span><h4 class="sp-t" tabindex="-1">${d.size === steps.length ? t('You did every step!') : t("That's the last step")}</h4><p>${t('Now show your work with a photo, a drawing or a note. Then write your reflection and mark the activity as done.')}</p></div>`
+      : `<div class="sp-pic">${pic(pid, n, i)}</div><div class="sp-copy"><span class="step-n">${t('Step {n} of {total}', { n: i + 1, total: steps.length })}</span><h4 class="sp-t" tabindex="-1">${esc(s.t)}</h4><p>${esc(s.d)}</p>${other[i + 1] ? noCam(other[i + 1]) : ''}</div>`;
   host.innerHTML = `${head}
     <div class="sp-dots" role="group" aria-label="${t('Steps')}">${pages.map(x => `<button type="button" data-to="${x}" class="${x === i ? 'now' : ''} ${d.has(x) ? 'on' : ''}" ${x === i ? 'aria-current="step"' : ''} aria-label="${x < 0 ? t('Get ready') : `${t('Step {n}', { n: x + 1 })}${d.has(x) ? `, ${t('done')}` : ''}`}">${x < 0 ? icon('shield') : d.has(x) ? icon('check') : x + 1}</button>`).join('')}</div>
     <div class="sp-card ${i === -1 ? 'ready' : ''}">${body}</div>
@@ -69,9 +75,10 @@ export function drawSteps(host, o) {
   });
   // Vinci reads with the device's own voice; the button appears only if there is one for this language.
   const btn = $('#sp-say', host), lang = isHi() ? 'hi' : 'en';
-  const text = i === -1 ? [...(L.need?.length ? [`${t("You'll need")}: ${L.need.join(', ')}.`] : []), ...(L.safety?.length ? [`${t('Stay safe')}: ${L.safety.join('. ')}.`] : [])].join(' ') : i === last ? $('.sp-copy p', host).textContent : `${s.t}. ${s.d}`;
+  const text = i === -1 ? [...(L.need?.length ? [`${t("You'll need")}: ${L.need.join(', ')}.`] : []), ...(L.safety?.length ? [`${t('Stay safe')}: ${L.safety.join('. ')}.`] : []), ...(needs ? [`${t('No phone or camera?')} ${noCamReady()}`] : [])].join(' ') : i === last ? $('.sp-copy p', host).textContent : `${s.t}. ${s.d}${other[i + 1] ? ` ${t('No phone or camera?')} ${other[i + 1]}` : ''}`;
   const show = on => { btn.setAttribute('aria-pressed', String(on)); $('span', btn).textContent = on ? t('Stop reading') : t('Read to me'); };
-  const read = () => say(text, lang, on => { if (btn.isConnected) show(on); });
-  canSay(lang).then(ok => { if (!btn.isConnected || !ok) return; btn.hidden = false; if (reading) read(); });
+  const id = `${key}|${i}`;
+  const read = () => { const me = now = { id, show }; say(text, lang, on => me.show(on)); };
+  canSay(lang).then(ok => { if (!btn.isConnected || !ok) return; btn.hidden = false; if (!reading) return; if (now?.id === id && isSaying()) { now.show = show; show(true); } else read(); });
   btn.addEventListener('click', () => { if (btn.getAttribute('aria-pressed') === 'true') { reading = false; stopVoice(); show(false); } else { reading = true; read(); } });
 }

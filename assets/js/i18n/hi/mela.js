@@ -63,7 +63,6 @@ export default {
   'e.g. Why did our first try not work?': 'जैसे: हमारी पहली कोशिश सफल क्यों नहीं हुई?',
   Photos: 'फ़ोटो',
   '(choose up to {n})': '({n} तक चुनो)',
-  'You have no photos in this project yet.': 'इस प्रोजेक्ट में अभी कोई फ़ोटो नहीं है।',
   'Open an activity to add some': 'फ़ोटो जोड़ने के लिए कोई गतिविधि खोलो',
   "Visitors see only your first name, your grade and your school. Do not write your surname, phone number or address, and ask before you show a friend's face.": 'मेहमानों को सिर्फ़ तुम्हारा पहला नाम, कक्षा और विद्यालय दिखता है। अपना उपनाम, फ़ोन नंबर या पता मत लिखो, और किसी दोस्त का चेहरा दिखाने से पहले उससे पूछो।',
   'Send to my teacher': 'मेरे शिक्षक को भेजो',

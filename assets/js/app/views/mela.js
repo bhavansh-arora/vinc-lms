@@ -34,8 +34,8 @@ export function melaTab(ctx, p, pr) {
           <textarea id="mf-learnt" name="learnt" rows="4" maxlength="600" placeholder="${t('Something that surprised you, or that you would do differently.')}">${esc(m().learnt || '')}</textarea>
           <label for="mf-ask">${t('A question visitors can ask you')} <span class="muted">${t('(optional)')}</span></label>
           <input id="mf-ask" name="ask" maxlength="160" value="${esc(m().ask || '')}" placeholder="${t('e.g. Why did our first try not work?')}">
-          <label id="mf-pics">${t('Photos')} <span class="muted">${t('(choose up to {n})', { n: MELA_PHOTOS })}</span></label>
-          ${pics.length ? `<div class="mela-pick" role="group" aria-labelledby="mf-pics">${pics.map(x => `<button type="button" data-pick="${esc(x.id)}" aria-label="${esc(x.text || titleOf(x))}">${picture(x)}</button>`).join('')}</div>` : `<p class="hint">${t('You have no photos in this project yet.')} <a href="#/student/p/${p.id}/activities">${t('Open an activity to add some')}</a></p>`}
+          <label id="mf-pics">${t('Photos and drawings')} <span class="muted">${t('(choose up to {n})', { n: MELA_PHOTOS })}</span></label>
+          ${pics.length ? `<div class="mela-pick" role="group" aria-labelledby="mf-pics">${pics.map(x => `<button type="button" data-pick="${esc(x.id)}" aria-label="${esc(x.text || titleOf(x))}">${picture(x)}</button>`).join('')}</div>` : `<p class="hint">${t('You have no photos or drawings in this project yet. Your page can go without them.')} <a href="#/student/p/${p.id}/activities">${t('Open an activity to add some')}</a></p>`}
           <p class="hint">${t('Visitors see only your first name, your grade and your school. Do not write your surname, phone number or address, and ask before you show a friend\'s face.')}</p>
           <button class="btn btn-brand" type="submit" id="mf-send">${icon('arrow')} ${t('Send to my teacher')}</button>
         </form></section>

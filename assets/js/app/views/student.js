@@ -279,13 +279,14 @@ function portfolioTab(ctx, p, pr) {
   return {
     html: `<section class="card add-pf">
         <h3 class="h-card">${icon('plus')} ${t('Add to your portfolio')}</h3>
-        <p class="muted">${t('Photos of your work, sketches and notes. Aim for at least {n} items in this project.', { n: PORTFOLIO_TARGET })}</p>
+        <p class="muted">${t('Photos, drawings and notes about your work. All of them count the same. Aim for at least {n} items in this project.', { n: PORTFOLIO_TARGET })}</p>
         <form id="pf-form" class="pf-form">
           <label for="pf-title">${t('Title')}</label>
           <input id="pf-title" maxlength="80" required placeholder="${t('e.g. Our balloon car on test day')}">
           <label for="pf-text">${t('Note')} <span class="muted">${t('(optional)')}</span></label>
           <textarea id="pf-text" rows="2" maxlength="400" placeholder="${t('What does this show?')}"></textarea>
           <label class="file"><input type="file" id="pf-file" accept="image/*"><span>${icon('upload')} <span id="pf-fname">${t('Add a photo (optional)')}</span></span></label>
+          <button type="button" class="btn btn-ghost" id="pf-draw">${icon('edit')} <span>${t('Or draw it')}</span></button>
           <button class="btn btn-brand" type="submit">${t('Save to portfolio')}</button>
         </form>
       </section>
@@ -296,6 +297,7 @@ function portfolioTab(ctx, p, pr) {
         const f = e.target.files[0]; if (!f) return;
         try { img = await readPhoto(f); $('#pf-fname', el).textContent = f.name; } catch (err) { toast(err.message, 'bad'); }
       });
+      $('#pf-draw', el).addEventListener('click', async e => { const b = e.currentTarget, pic = await (await import('./draw.js')).drawPad($('#pf-title', el).value.trim() || p.title); if (pic) { img = pic; $('#pf-fname', el).textContent = t('Add a photo (optional)'); $('span', b).textContent = t('Drawing added'); } });
       $('#pf-form', el).addEventListener('submit', e => {
         e.preventDefault();
         const title = $('#pf-title', el).value.trim();

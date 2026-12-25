@@ -48,6 +48,9 @@ const waitVoices = () => (voicesReady ||= new Promise(res => {
   synth.addEventListener?.('voiceschanged', () => res(), { once: true }); setTimeout(res, 1500);
 }));
 export const canSay = async lang => { if (!synth) return false; await waitVoices(); return !!deviceVoice(lang); };
+let saying = -1;
+/** Is a text being read aloud right now? */
+export const isSaying = () => saying === turn;
 /** Read a text aloud with the device's voice, one sentence at a time (long texts are cut off otherwise). */
 export function say(text, lang, onChange = () => {}) {
   stopVoice();
@@ -61,6 +64,7 @@ export function say(text, lang, onChange = () => {}) {
     u.onerror = end;
     synth.speak(u);
   });
+  saying = turn;
   onChange(true);
   return true;
 }

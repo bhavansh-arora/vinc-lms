@@ -131,14 +131,15 @@ async function drawWork(host, stu, pid) {
   if (!host.isConnected) return;
   const pics = (pr?.portfolio || []).filter(isPhoto).map(x => ({ ...x, project: P.title }));
   const parts = P.activities.map(a => ({
-    a, st: pr?.acts?.[a.n], photos: pics.filter(x => x.act === a.n),
+    a, st: pr?.acts?.[a.n], photos: pics.filter(x => x.act === a.n), notes: (pr?.portfolio || []).filter(x => x.act === a.n && !isPhoto(x) && x.text),
     rows: (pr?.records?.[a.n] || []).filter(r => r?.some(v => v)), cols: lessonOf(pid, a.n)?.record?.cols || [],
-  })).filter(x => x.st?.note || x.photos.length || x.rows.length);
+  })).filter(x => x.st?.note || x.photos.length || x.notes.length || x.rows.length);
   const other = [...(pr?.portfolio || [])].filter(x => !P.activities.some(a => a.n === x.act));
   const loose = other.filter(isPhoto), notes = other.filter(x => !isPhoto(x));
   if (!parts.length && !other.length) { host.innerHTML = `<p class="empty-note">${t('{name} has not added any photos, reflections or records to this project yet.', { name: esc(stu.name.split(' ')[0]) })}</p>`; return; }
   host.innerHTML = `${parts.map((x, i) => `<article class="wk" data-wk="${i}"><header><span class="act-n sm">${x.a.n}</span><b>${esc(x.a.title)}</b>${x.st?.done ? `<small class="muted">${fmtDate(x.st.at)}</small>` : ''}</header>
       ${x.photos.length ? photoStrip(x.photos, 'small') : ''}
+      ${x.notes.map(w => `<blockquote><b>${t('About the work')}</b><br>${esc(w.text)}</blockquote>`).join('')}
       ${x.st?.note ? `<blockquote>${esc(x.st.note)}</blockquote>` : ''}
       ${x.rows.length ? `<details><summary>${t(x.rows.length === 1 ? 'Record table: {n} row' : 'Record table: {n} rows', { n: x.rows.length })}</summary><div class="rec-wrap"><table class="rec read">${x.cols.length ? `<thead><tr>${x.cols.map(c => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${x.rows.map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>` : ''}
     </article>`).join('')}
@@ -156,6 +157,7 @@ export function markModal(ctx, stu, pid) {
       <h3>${t('Viva')} <small class="muted">30%</small></h3>${rubricRows(VIVA_RUBRIC, pr.viva, 'v')}
       <h3>${t('Teacher observation')} <small class="muted">20%</small></h3>${rubricRows(OBSERVATION_RUBRIC, pr.obs, 'o')}
       <h3>${t('Portfolio')} <small class="muted">10% · ${t('{n} items', { n: pr.portfolio.length })}</small></h3>${rubricRows([{ key: 'pf', label: t('Quality and range of the portfolio'), lo: [10, 18] }], { pf: pr.portfolioScore }, 'p')}
+      <p class="muted small">${t('A drawing or a written note counts as much as a photo. Not every student has a camera.')}</p>
       <h3>${t('Feedback for the student and parents')}</h3>
       <textarea name="fb" rows="3" maxlength="400" placeholder="${t('One thing they did well, one thing to try next.')}"></textarea>
       <div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>${t('Cancel')}</button><button class="btn btn-brand">${t('Save marks')}</button></div>

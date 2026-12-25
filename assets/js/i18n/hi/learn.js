@@ -8,7 +8,6 @@ export default {
   'Step {n} of {total}': '{total} में से चरण {n}',
   'Next step': 'अगला चरण', 'Done, next step': 'हो गया, अगला चरण',
   'You did every step!': 'तुमने सभी चरण पूरे किए!', "That's the last step": 'यह आख़िरी चरण था',
-  'Now add a photo of your work, write your reflection and mark the activity as done.': 'अब अपने काम की फ़ोटो जोड़ो, लिखो कि तुमने क्या सीखा और गतिविधि को पूरा चिह्नित करो।',
   'Write my reflection': 'मैंने क्या सीखा, लिखूँ',
   'Read to me': 'मुझे पढ़कर सुनाओ', 'Stop reading': 'पढ़ना रोको',
   'Next badge': 'अगला बैज',

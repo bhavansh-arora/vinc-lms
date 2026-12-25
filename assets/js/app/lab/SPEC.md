@@ -373,3 +373,8 @@ context (₹, local plants and foods, Hindi names in brackets where helpful). Fo
 the child to do, step by step, so they do not need the book open — but in **our own words**: do not copy the
 textbook's sentences. Facts must be true. The lab should practise the core idea of that activity and feel like
 a game, not a quiz; vary the lab types across a project.
+
+### No activity may need a camera
+Many students have no phone, camera or computer at hand. If a lesson's `need` list names one, add the lesson to `NEEDS`
+in `data/nocamera.js`. If a step cannot be done without one, add what to do instead, in English and Hindi, to `EN` and
+`HI` there. The lesson page and the read-aloud voice then include it.
