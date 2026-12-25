@@ -796,11 +796,13 @@ export function mount(stage, cfg, api) {
     if (want !== 0 && Math.abs(x - want * 100) < 1e-6) why = t('You may have multiplied by 100 one time too many.');
     else if (want !== 0 && Math.abs(x * 100 - want) < 1e-6) why = t('Nearly! Remember to multiply by 100 to turn it into a percentage.');
     else if (Math.abs(x - want) <= Math.max(1, Math.abs(want) * .03)) why = t('So close! Check your rounding.');
-    if (misses === 1) {
+    // Challenge level: one free try before the hint, and the board only after the third miss.
+    if (cfg.hard && misses === 1) api.say(`${why || t('Not quite.')} ${t('Go through your steps once more. What does the question really ask?')}`, 'bad');
+    else if (misses === (cfg.hard ? 2 : 1)) {
       api.say(`${why || t('Not quite.')} ${q.hint || t('Look at the numbers in the picture again.')}`, 'bad');
       highlightChips(q);
     } else {
-      api.say(misses === 2 ? `${why ? `${why} ` : ''}${t("Let's work it out together on the board. Then type the answer.")}` : t('Follow the board, line by line, and type the last number.'), 'hint');
+      api.say(misses === (cfg.hard ? 3 : 2) ? `${why ? `${why} ` : ''}${t("Let's work it out together on the board. Then type the answer.")}` : t('Follow the board, line by line, and type the last number.'), 'hint');
       highlightChips(q);
       if (!workShown) showWorking(true);
     }

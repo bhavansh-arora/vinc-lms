@@ -23,6 +23,7 @@ export function badges(me) {
     B('safe', t('Safety star'), t('Get top marks for safety in a viva'), best(x => x.pr?.viva?.safety || 0), 4),
     B('lab', t('Lab explorer'), t('Play your first virtual lab'), sum(x => Object.keys(x.pr?.labs || {}).length), 1),
     B('labstar', t('Lab star'), t('Get 3 stars in 5 virtual labs'), sum(x => Object.values(x.pr?.labs || {}).filter(l => l.stars === 3).length), 5),
+    B('hard', t('Challenge champion'), t('Win the challenge level in 5 virtual labs'), sum(x => Object.values(x.pr?.labs || {}).filter(l => l.hard).length), 5),
     B('mela', t('Mela ready'), t('Complete all three projects'), s.filter(x => x.sc.complete).length, Math.max(1, s.length)),
   ];
 }

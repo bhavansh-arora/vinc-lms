@@ -1,6 +1,7 @@
 // Shared helpers for lab types. Import what you need: import { h, art, dragDrop, ... } from '../kit.js';
 // Read-only for lab type authors: if a type needs something special, keep it inside the type's file.
 import { itemArt } from './runtime.js';
+import { t } from '../../i18n.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -115,6 +116,56 @@ export function evalExpr(expr, vars = {}) {
 
 /** Format a number for children: up to 2 decimals, Indian digit grouping. */
 export const fmt = (n, d = 2) => Number.isFinite(n) ? (+n.toFixed(d)).toLocaleString('en-IN') : '—';
+
+/**
+ * Challenge level: ask why. Opens a question card over the stage and resolves once the right answer is tapped.
+ * A wrong answer counts as a mistake and is taken away.
+ *   await explain(api, { ask: 'Why does peel go in the compost?', answer: 'It rots…', wrong: ['…', '…'], item })
+ */
+export function explain(api, { ask, answer, wrong = [], item }) {
+  return new Promise(resolve => {
+    const body = api.root.querySelector('.lab-body'), stage = body.querySelector('.lab-stage'), back = document.activeElement;
+    const opts = shuffle([answer, ...wrong], Date.now());
+    const w = h(`<div class="lab-cover lab-ask" role="group" aria-label="${esc(ask)}"><div class="lab-card">
+      ${item ? `<span class="ask-art">${api.art(item)}</span>` : ''}<h3>${esc(ask)}</h3>
+      <div class="ask-opts">${opts.map(o => `<button type="button" class="ask-opt" ${o === answer ? 'data-ok' : ''}>${esc(o)}</button>`).join('')}</div><p class="ask-note" aria-live="polite"></p></div></div>`);
+    const end = ok => { w.remove(); stage.inert = false; if (ok) { back?.isConnected && back.focus?.({ preventScroll: true }); resolve(); } };
+    let over = false;
+    w.addEventListener('click', e => {
+      const b = e.target.closest('.ask-opt'); if (!b || over || b.disabled) return;
+      if ('ok' in b.dataset) {
+        over = true; b.classList.add('ok'); api.sound('good'); pop(api, b);
+        w.querySelector('.ask-note').textContent = t('Yes, that is the reason!');
+        const tm = setTimeout(() => end(true), api.reduced ? 60 : 850); api.onCleanup(() => clearTimeout(tm));
+      } else {
+        api.mistake(); b.disabled = true; b.classList.add('no'); api.sound('bad'); shake(api, b);
+        w.querySelector('.ask-note').textContent = t('Not this one. Read the others again.');
+      }
+    });
+    api.onCleanup(() => end(false));
+    stage.inert = true; body.append(w);
+    if (!api.reduced) api.gsap?.from(w.querySelector('.lab-card'), { y: 30, opacity: 0, scale: .95, duration: .4, ease: 'back.out(1.6)' });
+    w.querySelector('.ask-opt').focus({ preventScroll: true });
+  });
+}
+/** Up to `n` wrong reasons for a question: other items' reasons, none repeated. */
+export function reasons(list, answer, n = 2) {
+  const out = [];
+  for (const x of shuffle(list, Date.now() + String(answer).length)) if (x && x !== answer && !out.includes(x) && out.push(x) === n) break;
+  return out;
+}
+
+const PLAIN = new Set(['and', 'the', 'its', 'for', 'are', 'was', 'has', 'can', 'you', 'how', 'who', 'not', 'one', 'two', 'all', 'off', 'any', 'out', 'like', 'them', 'they', 'than', 'then', 'will', 'only', 'on', 'needs', 'with', 'near', 'from', 'your', 'under', 'over', 'into', 'that', 'this', 'their', 'edge', 'same', 'have', 'house', 'used', 'more', 'made', 'left', 'does', 'what', 'when', 'where', 'which', 'should', 'waste',
+  'और', 'में', 'पर', 'से', 'का', 'की', 'के', 'को', 'एक', 'वाला', 'वाली', 'वाले', 'साथ', 'पास', 'नीचे', 'ऊपर', 'लिए', 'हुआ', 'हुई', 'हुए', 'नहीं', 'कोई', 'दो', 'तीन', 'यह', 'वह', 'तक', 'भी', 'है', 'हैं', 'हो', 'था', 'थी', 'थे', 'कर', 'करना', 'रखा', 'रखी', 'रखे', 'बहुत']);
+const WORD = /[\p{L}\p{M}]+(?:[’'][\p{L}]+)?/gu;
+const VOWEL_END = /[ािीुूेैोौंँ]+$/u;
+const stem = w => { w = w.toLowerCase().replace(/[’']s?$/, ''); return /[ऀ-ॿ]/.test(w) ? (w.length > 3 ? w.replace(VOWEL_END, '') : w) : w.length > 4 ? w.replace(/(ies|es|s|y|ing)$/, '') : w.length > 3 ? w.replace(/s$/, '') : w; };
+/** Challenge level: blank the words of `label` (in any form) out of `text`, so a clue does not name its answer. */
+export function mask(text, label) {
+  const own = [...new Set((String(label).match(WORD) || []).filter(w => w.length > 2 && !PLAIN.has(w.toLowerCase())).map(stem))].filter(s => s.length > 1);
+  const hit = w => { const s = stem(w); return own.some(o => s === o || (o.length > 3 && s.startsWith(o) && s.length - o.length < 4) || (s.length > 3 && o.startsWith(s) && o.length - s.length < 3)); };
+  return String(text).replace(WORD, w => (hit(w) ? '___' : w)).replace(/___(\s*\([^)]*\))/g, '___').replace(/___(?:[\s-]+___)+/g, '___');
+}
 
 /** A primary lab button. */
 export const button = (label, cls = '') => `<button type="button" class="lab-act ${cls}">${label}</button>`;

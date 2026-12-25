@@ -497,4 +497,7 @@ export default {
   'The data shapes used here (schools, users, progress, log) map one-to-one onto the hosted version.': 'यहाँ डेटा जिस रूप में है (विद्यालय, यूज़र, प्रगति, लॉग), वह होस्ट किए गए संस्करण से हूबहू मेल खाता है।',
   'Delete all data? Every school, teacher, student and parent account, and all their work, will be removed. Only the admin login stays.': 'सारा डेटा हटाएँ? हर विद्यालय, शिक्षक, विद्यार्थी और अभिभावक का खाता और उनका सारा कार्य हट जाएगा। सिर्फ़ एडमिन का लॉग इन बचेगा।',
   'All data deleted. The admin password is back to its default.': 'सारा डेटा हटा दिया गया। एडमिन का पासवर्ड फिर से पहले वाला हो गया है।',
+
+  /* ---------------- challenge level of the labs ---------------- */
+  'Challenge levels won: {n}': 'जीते हुए चुनौती लेवल: {n}',
 };

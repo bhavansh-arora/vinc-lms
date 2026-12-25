@@ -88,6 +88,16 @@ Rules:
 **Items** (anything shown as a picture + label) are `{ label, sprite: 'name' }` or `{ label, emoji: '🥕' }`.
 Use a sprite name from §3 whenever one fits; otherwise an emoji.
 
+### The challenge level
+Every lab has a harder second level, built by `harder(cfg, key)` in `harder.js` (`key` is `g6p1#5`: project, activity).
+It copies the lesson's config, sets `cfg.hard = true` and applies, in this order: a general rule for the type, then
+`data/harder/logic.js` (numbers, targets, answers), then the words in `data/harder/en.js` or `hi.js` (same keys in both).
+- A lab type reads `cfg.hard` to give less help (no hint, check everything at once, ask why, hide the ideal range).
+- A new lab of type sort, sequence, match, layers, explore, chart, train, grow or design gets a challenge with no extra data.
+  The types calc, choice, mix, physics, circuit and blocks need an entry in `data/harder/`.
+- Changed a target or a sum? Play it once: `lab-dev.html?lesson=g6p3&n=2&level=2` (add `&lang=hi` for Hindi).
+- Time things with `gsap.globalTimeline.time()`, never the clock: with reduced motion the labs run 4 times faster.
+
 ---------------------------------------------------------------------------------------------------
 
 ## 2. The 15 lab types and their configs
@@ -230,7 +240,7 @@ For `bicycle`/`workshop` scenes, hotspots are parts to identify (label shown aft
 ```
 An editor: background colour swatches, add text (editable, font size, colour), add stickers (drag, resize with a
 handle, rotate), delete, layer order. Checklist ticks live (rules: `text:N`, `stickers:N`, `contains:<text>`,
-`background`, `field:<key>`). "Save to my portfolio" renders the design to a PNG (SVG → canvas) and calls
+`background`, `field:<key>`, `maxwords:N`, `colors:N`). "Save to my portfolio" renders the design to a PNG (SVG → canvas) and calls
 `api.savePortfolio(dataUrl, title)`, then completes.
 
 ### 2.12 `train` — teach a computer to recognise things (Teachable Machine style)

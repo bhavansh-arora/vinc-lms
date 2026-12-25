@@ -432,7 +432,7 @@ export function mount(stage, cfg, api) {
     row._c = c;
     const inp = row.querySelector('input');
     const fmtV = () => { row.querySelector('.gr-cv').textContent = `${+(+c.v).toFixed(2)} ${c.unit || ''}`.trim(); inp.style.setProperty('--p', `${(c.v - c.min) / (c.max - c.min) * 100}%`); };
-    inp.addEventListener('input', () => { c.v = +inp.value; fmtV(); applyEnv(); if (started) updateChips(); api.sound('tick'); });
+    inp.addEventListener('input', () => { c.v = +inp.value; fmtV(); applyEnv(); if (started && !blind()) updateChips(); api.sound('tick'); });
     fmtV();
     $('.gr-ctrls').append(row);
     return row;
@@ -444,6 +444,8 @@ export function mount(stage, cfg, api) {
     const s = controls.map(scoreOf);
     return .5 * s.reduce((a, b) => a + b, 0) / s.length + .5 * Math.min(...s);
   }
+  // Challenge level: no "too much / too little" labels until the plant has died twice; only its own signs.
+  const blind = () => cfg.hard && deaths < 2;
   function updateChips() {
     ctrlEls.forEach(row => {
       const d = devOf(row._c), chip = row.querySelector('.gr-chip');
@@ -571,12 +573,13 @@ export function mount(stage, cfg, api) {
     S.vigor = lerp(S.vigor, q, .12);
     healthSum += health; healthN++;
     updateHud();
-    if (day === 2) { updateChips(); root.classList.add('chips'); api.say(t('Look at the slider labels: they now tell you if each condition is just right.'), 'hint'); }
+    if (day === 2 && blind()) api.say(t('Watch the leaves, the stem and the soil. They will tell you what is wrong.'), 'hint');
+    else if (day === 2) { updateChips(); root.classList.add('chips'); api.say(t('Look at the slider labels: they now tell you if each condition is just right.'), 'hint'); }
     // a hint about the worst condition every few days
     if (day - lastHint >= 5 && q < .985) {
       const worst = [...controls].sort((a, b) => scoreOf(a) - scoreOf(b))[0];
       const d = devOf(worst);
-      if (d) { api.say(SYMPTOM[worst.key]?.[d < 0 ? 'low' : 'high'] || t('{label} is not right yet.', { label: worst.label }), 'hint'); lastHint = day; pulseCtrl(worst.key); }
+      if (d) { api.say(SYMPTOM[worst.key]?.[d < 0 ? 'low' : 'high'] || t('{label} is not right yet.', { label: worst.label }), 'hint'); lastHint = day; if (!blind()) pulseCtrl(worst.key); }
     }
     if (health <= 0) { die(); return; }
     const ev = events.find(e => !e.done && e.day <= day);
@@ -769,8 +772,11 @@ export function mount(stage, cfg, api) {
     running = false; S.dead = 0; api.mistake(); deaths++;
     gsap.to(S, { dead: 1, duration: api.reduced ? .2 : 1.6 });
     playBtn.textContent = t('↺ Try again');
-    api.say(t('Oh no, the {plant} has died. Look at the slider labels: fix what is wrong, then try again.', { plant: K.name }), 'bad');
-    updateChips(); root.classList.add('chips');
+    if (blind()) api.say(t('Oh no, the {plant} has died. What did its leaves and stem look like? Change that, then try again.', { plant: K.name }), 'bad');
+    else {
+      api.say(t('Oh no, the {plant} has died. Look at the slider labels: fix what is wrong, then try again.', { plant: K.name }), 'bad');
+      updateChips(); root.classList.add('chips');
+    }
     $('.gr-stage').textContent = t('Wilted');
   }
   function restartGrowth() {

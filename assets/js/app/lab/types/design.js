@@ -430,6 +430,8 @@ export function mount(stage, cfg, api) {
     if (kind === 'stickers') return st.els.filter(e => e.kind === 'sticker').length >= (+arg || 1);
     if (kind === 'contains') { const words = [arg, ...(isHi() ? CONTAINS_HI[arg.toLowerCase()] || [] : [])].map(w => w.toLowerCase()); return texts().some(e => words.some(w => e.text.toLowerCase().includes(w))); }
     if (kind === 'background') return st.bgChosen;
+    if (kind === 'maxwords') { const n = texts().reduce((k, e) => k + e.text.trim().split(/\s+/).length, 0); return n > 0 && n <= +arg; }
+    if (kind === 'colors') return new Set(texts().map(e => e.color.toUpperCase())).size >= +arg;
     if (kind === 'field') return !!String(st.fields[arg] || '').trim() && st.els.some(e => e.field === arg);
     return false;
   }

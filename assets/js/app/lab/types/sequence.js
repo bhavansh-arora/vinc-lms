@@ -187,7 +187,7 @@ export function mount(stage, cfg, api) {
       onClick() { tap(el); },
     });
     drags.push(d);
-    el.addEventListener('click', e => { if (e.detail === 0 || el.classList.contains('is-locked')) tap(el); });
+    el.addEventListener('click', () => { if (el.classList.contains('is-locked')) tap(el); }); // a locked card is no longer draggable
     el.addEventListener('keydown', e => {
       const p = posOf(el);
       const dir = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key];
@@ -236,6 +236,7 @@ export function mount(stage, cfg, api) {
     const wrong = order.map((s, p) => (s === p ? -1 : p)).filter(p => p >= 0);
     checks++;
     busy = true;
+    if (cfg.hard && wrong.length && checks < 4) { blindCheck(n - wrong.length, sig); return; }
     fresh.forEach((p, k) => later(() => lockIn(p), 120 + k * 170));
     later(() => {
       busy = false;
@@ -252,6 +253,20 @@ export function mount(stage, cfg, api) {
     }, 160 + fresh.length * 170);
     api.sound('click');
   });
+
+  // Challenge level: say only how many are right. From the fourth check on, right steps lock in as usual.
+  function blindCheck(right, sig) {
+    api.sound('click');
+    if (sig !== lastChecked) api.mistake();
+    lastChecked = sig;
+    cards.forEach(bump);
+    later(() => {
+      busy = false;
+      status.innerHTML = t('<b>{n}</b> of {total} in the right place', { n: right, total: n });
+      api.sound('bad');
+      api.say(right ? t('{n} of {total} steps are in the right place. Which ones? Say the steps to yourself in order.', { n: right, total: n }) : t('No step is in the right place yet. Which one has to happen first of all?'), 'hint');
+    }, 260);
+  }
 
   function lockIn(p) {
     locked[p] = true;

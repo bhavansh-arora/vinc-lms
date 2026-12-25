@@ -522,6 +522,9 @@ export function mount(stage, cfg, api) {
     if (!s) return false;
     return outParts().some(p => { const i = Math.abs(s.I[p.id] || 0); return output === 'led' ? !burnt.has(p.id) && i > .002 : output === 'bulb' ? i > .05 : output === 'motor' ? i > .05 : i > .005; });
   }
+  // Challenge level: a second output that has to work together with the first.
+  const ON = { led: .002, bulb: .05, motor: .05, buzzer: .005 };
+  const alsoOn = s => !goal.also || placed().some(p => p.type === goal.also && !burnt.has(p.id) && Math.abs(s.I[p.id] || 0) > ON[goal.also]);
   const carries = (s, type) => placed().some(p => p.type === type && Math.abs(s.I[p.id] || 0) > 2e-5);
   function staticCheck() {
     if (!needsPlaced()) return { ok: false, why: 'parts' };
@@ -529,7 +532,8 @@ export function mount(stage, cfg, api) {
       const A = run({ motion: false, dark: false }), B = run(sensor === 'pir' ? { motion: true, dark: false } : { motion: false, dark: true });
       if (B.short || A.short) return { ok: false, why: 'short', s: B };
       if (!outOn(B)) return { ok: false, why: 'off', s: B };
-      if (outOn(A)) return { ok: false, why: 'always', s: A };
+      if (outOn(A) || (goal.also && alsoOn(A))) return { ok: false, why: 'always', s: A };
+      if (!alsoOn(B)) return { ok: false, why: 'also', s: B };
       for (const n of goal.needs) if (!['arduino', 'pir'].includes(n) && !carries(B, n)) return { ok: false, why: 'unused', part: n, s: B };
       return { ok: true, s: B };
     }
@@ -538,8 +542,9 @@ export function mount(stage, cfg, api) {
     const B = run(env, { ...sw, ...allOn });
     if (B.short) return { ok: false, why: 'short', s: B };
     if (!outOn(B)) return { ok: false, why: 'off', s: B };
+    if (!alsoOn(B)) return { ok: false, why: 'also', s: B };
     for (const n of goal.needs) if (n !== 'arduino' && !carries(B, n)) return { ok: false, why: 'unused', part: n, s: B };
-    if (goal.needs.includes('switch') && swIds.length) { const A = run(env, { ...sw, ...Object.fromEntries(swIds.map(id => [id, false])) }); if (outOn(A)) return { ok: false, why: 'always', s: A }; }
+    if (goal.needs.includes('switch') && swIds.length) { const A = run(env, { ...sw, ...Object.fromEntries(swIds.map(id => [id, false])) }); if (outOn(A) || (goal.also && alsoOn(A))) return { ok: false, why: 'always', s: A }; }
     return { ok: true, s: B, needSwitch: swIds.some(id => !sw[id]) };
   }
   function hint(c = staticCheck()) {
@@ -553,6 +558,8 @@ export function mount(stage, cfg, api) {
     const loose = placed().find(p => goal.needs.includes(p.type) && p.type !== 'arduino' && PART[p.type].terms.some(t => !wires.some(w => w.a === `${p.id}:${t[0]}` || w.b === `${p.id}:${t[0]}`)));
     if (loose) return tr('The {name} still has a loose terminal. Drag a wire from it to the next part.', { name: NEED_LABEL(loose.type) });
     if (c.why === 'unused') return tr('The {name} is on the board but no current flows through it. Put it in the same loop.', { name: NEED_LABEL(c.part) });
+    if (c.why === 'also') return ardPart ? tr('The {name} is not working yet. Pins 13 and 7 both switch on with the sensor: give the {name} its own path from a pin to GND.', { name: NEED_LABEL(goal.also) }) : tr('The {name} is not getting enough current. Give it its own path from the switch back to the battery −, beside the other one.', { name: NEED_LABEL(goal.also) });
+    if (c.why === 'off' && goal.also && goal.check !== 'sensor-trigger') return tr('The {name} is not working yet. Check its loop: battery + → switch → {name} → battery −.', { name: NEED_LABEL(output) });
     if (c.why === 'always') return goal.check === 'sensor-trigger' ? tr('The output is on even before the sensor is triggered. Let the sensor (through the Arduino) control it.') : tr('The output stays on even when the switch is off. Put the switch in the same loop, one after the other.');
     if (goal.check === 'sensor-trigger') {
       if (sensor === 'pir') return ardPart ? tr('Wire the PIR: VCC to 5V, GND to GND and OUT to pin 2. Then pin 13 → resistor → LED + leg, and the LED − leg to GND.') : tr('Power the PIR from the battery (VCC to +, GND to −), then run its OUT through the resistor and the LED back to −.');
@@ -584,6 +591,7 @@ export function mount(stage, cfg, api) {
     const p = outParts().find(q => !burnt.has(q.id)) || outParts()[0];
     const g = p && svg.querySelector(`.lc-part[data-id="${p.id}"] .lc-body`);
     api.say(msg || (output === 'led' ? tr('It glows! Current flows from +, through every part, and back to −.') : output === 'buzzer' ? tr('Bzzzz! The closed loop lets current flow through the buzzer.') : output === 'motor' ? tr('Whirr! The motor spins because current flows round the loop.') : tr('It lights up! The loop is closed.')), 'good');
+    if (goal.also) api.say(tr('Both work together! Each one has its own path for the current.'), 'good');
     if (g) sparkle(api, g);
     $('.lc-status').className = 'lc-status good'; $('.lc-stxt').textContent = tr('You did it!');
     timers.push(setTimeout(() => api.complete(), api.reduced ? 600 : 2600));

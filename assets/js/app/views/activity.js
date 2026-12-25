@@ -27,21 +27,24 @@ export const LAB_KIND = {
 };
 export const starsHtml = (n, cls = '') => `<span class="stars ${cls}" aria-label="${t('{n} of 3 stars', { n })}">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}">★</i>`).join('')}</span>`;
 
-/** Open an activity's lab. Saves the best stars and any portfolio image. Resolves when the lab closes. */
-export async function launchLab(ctx, p, n, lesson, { record = true } = {}) {
+/** Open an activity's lab. Saves the best stars of each level and any portfolio image. Resolves when the lab closes. */
+export async function launchLab(ctx, p, n, lesson, { record = true, level = 1 } = {}) {
   const { openLab } = await import('../lab/runtime.js');
   const pr = record ? progress(ctx.me.id, p.id, true) : null;
   if (pr) pr.labs ||= {};
   const prev = pr?.labs[n];
+  // One play's result on top of what was there: the best stars stay, and every win counts as a try.
+  const kept = (old, stars) => ({ ...old, stars: Math.max(stars, old?.stars || 0), at: Date.now(), tries: (old?.tries || 0) + 1 });
   return openLab(lesson.lab, {
     form: p.form,
     label: t('Activity {n} · Virtual lab', { n }),
-    best: prev?.stars || 0,
-    onComplete({ stars }) {
+    key: `${p.id}#${n}`, level, skip: !record || !!prev,
+    best: prev?.stars || 0, hardBest: prev?.hard?.stars || 0,
+    onComplete({ stars, level: played }) {
       if (!pr) return;
-      const first = !prev;
-      pr.labs[n] = { stars: Math.max(stars, prev?.stars || 0), at: Date.now(), tries: (prev?.tries || 0) + 1 };
-      if (first) log(ctx.me.name, `finished the "${lesson.lab.title}" lab with ${stars}★`, ctx.me.schoolId);
+      const old = pr.labs[n], hard = played === 2;
+      pr.labs[n] = hard ? { stars: 0, tries: 0, ...old, hard: kept(old?.hard, stars) } : kept(old, stars);
+      if (hard ? !old?.hard : !old) log(ctx.me.name, hard ? `won the challenge level of "${lesson.lab.title}" with ${stars}★` : `finished the "${lesson.lab.title}" lab with ${stars}★`, ctx.me.schoolId);
       saveWork();
     },
     async onPortfolio(dataUrl, title) {
@@ -116,6 +119,7 @@ export function activityPage(ctx, pid, n) {
           <h3>${esc(L.lab.title)}</h3>
           <p>${esc(L.lab.mission)}</p>
           <div class="ah-lab-row"><button class="btn btn-brand" id="play-lab">${icon('play')} ${lab ? t('Play again') : t('Play the lab')}</button>${lab ? starsHtml(lab.stars, 'lg') : `<span class="muted small">${t('Earn up to 3 stars')}</span>`}</div>
+          ${lab ? `<div class="ah-lab-row ah-hard"><button class="btn btn-ghost" id="play-hard">${icon('up')} ${lab.hard ? t('Play the challenge again') : t('Try the challenge level')}</button>${lab.hard ? starsHtml(lab.hard.stars, 'lg') : `<span class="muted small">${t('Harder, with new questions')}</span>`}</div>` : ''}
         </div>
       </div>` : ''}
     </section>
@@ -157,6 +161,7 @@ export function activityPage(ctx, pid, n) {
     title: a.title, nav: 'projects', html,
     mount(el) {
       $('#play-lab', el)?.addEventListener('click', async () => { await launchLab(ctx, p, n, L); ctx.rerender(); });
+      $('#play-hard', el)?.addEventListener('click', async () => { await launchLab(ctx, p, n, L, { level: 2 }); ctx.rerender(); });
       if (steps.length) drawSteps($('#steps', el), {
         pid, n, L, done: ticked,
         set(i, on) { const set = ticked(); if (on) set.add(i); else set.delete(i); pr.steps[n] = [...set].sort((x, y) => x - y); saveWork(); },

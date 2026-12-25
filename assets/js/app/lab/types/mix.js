@@ -152,7 +152,8 @@ export function mount(stage, cfg, api) {
   const unitWord = (i, n) => { const u = i.unit || t('spoon'); return isHi() || n === 1 ? u : /s$|ml$|^g$|^kg$|^l$/i.test(u) ? u : /(ch|sh)$/.test(u) ? u + 'es' : u + 's'; };
   const vName = VESSEL[kind];
   const meterLabel = k => meters.find(m => m.key === k)?.label || k;
-  const zoneOf = k => { const r = rules.find(x => x.meter === k); return r ? [r.min ?? -Infinity, r.max ?? Infinity] : null; };
+  const zoneOf = k => { if (cfg.hard) return null; // challenge level: no target marks on the dials
+     const r = rules.find(x => x.meter === k); return r ? [r.min ?? -Infinity, r.max ?? Infinity] : null; };
 
   const root = h(`<div class="lab-mix mx-v-${kind}">
     <section class="mx-shelf" aria-label="${t('Ingredients')}">
@@ -238,6 +239,7 @@ export function mount(stage, cfg, api) {
 
   /* ---------- rule list ---------- */
   const ruleText = r => {
+    if (cfg.hard) return r.amount ? ings.find(x => x.key === r.amount)?.label || r.amount : meterLabel(r.meter);
     if (r.meter) { const m = meters.find(x => x.key === r.meter); const label = m?.label || r.meter, v = { label, min: r.min, max: r.max }; return r.min != null && r.max != null ? t('{label}: between {min} and {max}', v) : r.min != null ? t('{label}: at least {min}', v) : t('{label}: at most {max}', v); }
     if (r.amount) { const i = ings.find(x => x.key === r.amount); const label = i?.label || r.amount, u = i ? unitWord(i, 2) : '', v = { label, min: r.min, max: r.max, unit: u }; return r.min != null && r.max != null ? (r.min === r.max ? t('{label}: exactly {min} {unit}', { ...v, unit: i ? unitWord(i, r.min) : '' }) : t('{label}: {min}–{max} {unit}', v)) : r.min != null ? t('{label}: at least {min} {unit}', v) : t('{label}: at most {max} {unit}', v); }
     if (r.colorNear) return t('Colour like this');
@@ -548,6 +550,7 @@ export function mount(stage, cfg, api) {
     return { ok: true };
   }
   function tipFor(r, res) {
+    if (cfg.hard && r.amount) { const name = ings.find(x => x.key === r.amount)?.label.toLowerCase() || r.amount; return res.low ? t('There is not enough {name}. Read the clue and work it out again.', { name }) : t('There is too much {name}. Read the clue and work it out again.', { name }); }
     if (r.meter) {
       const custom = cfg.tips?.[r.meter]?.[res.low ? 'low' : 'high'];
       if (custom) return custom;
@@ -629,7 +632,6 @@ export function mount(stage, cfg, api) {
     },
     onClick() { add(b._ing); },
   })[0]);
-  ingEls.forEach(b => b.addEventListener('click', e => { if (e.detail === 0) add(b._ing); }));
   zoneEl.addEventListener('click', () => { if (!solved) api.say(t('Tap an ingredient to pour it in, or drag it here.'), 'hint'); });
   $('.mx-check').onclick = check; $('.mx-undo').onclick = undo; $('.mx-empty').onclick = empty;
 

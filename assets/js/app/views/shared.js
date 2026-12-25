@@ -177,6 +177,12 @@ export function markModal(ctx, stu, pid) {
   });
 }
 
+/** One line on a student's virtual labs in a project: played, stars, challenge levels won. */
+export function labLine(sid, pid) {
+  const labs = Object.values(progress(sid, pid)?.labs || {}), hard = labs.filter(l => l.hard).length;
+  return `<p class="muted small">${t('Virtual labs: {n} of {total} played · {stars} ★', { n: labs.length, total: projectById(pid).activities.length, stars: labs.reduce((n, l) => n + l.stars, 0) })}${hard ? ` · ${t('Challenge levels won: {n}', { n: hard })}` : ''}</p>`;
+}
+
 export function studentDetail(ctx, s, back) {
   const sch = school(s.schoolId), sec = section(sch, s.sectionId);
   const ids = projectsFor(s); const y = yearSummary(db().progress[s.id], ids);
@@ -192,7 +198,7 @@ export function studentDetail(ctx, s, back) {
     <div class="score-cards">${ids.map(pid => { const p = projectById(pid), sc = projectScore(progress(s.id, pid), pid); return `<section class="card f-${p.form}">
       <h3 class="h-card"><span class="form-dot"></span>${esc(p.title)}</h3>
       <ul class="parts">${WEIGHTS.map(w => `<li><div class="part-top"><b>${esc(w.label)}</b><span class="muted">${w.weight}%</span><span class="part-val">${sc.parts[w.key] == null ? t('Not yet') : `${sc.parts[w.key]}%`}</span></div>${bar(sc.parts[w.key], PART_COLOR[w.key])}</li>`).join('')}</ul>
-      <p class="muted small">${t('Virtual labs: {n} of {total} played · {stars} ★', { n: Object.keys(progress(s.id, pid)?.labs || {}).length, total: p.activities.length, stars: Object.values(progress(s.id, pid)?.labs || {}).reduce((n, l) => n + l.stars, 0) })}</p>
+      ${labLine(s.id, pid)}
       <div class="total-row"><span>${sc.complete ? t('Score ') : t('Score so far')}</span><b>${sc.score == null ? '—' : `${sc.score}%`}</b><span class="chip">${band(sc.score)}</span></div>
       <button class="btn btn-brand btn-sm" data-markp="${pid}">${t('See the work and mark')}</button></section>`; }).join('')}</div>
     ${certsSection(s)}

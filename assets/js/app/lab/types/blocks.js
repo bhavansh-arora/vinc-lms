@@ -351,7 +351,7 @@ export function mount(stage, cfg, api) {
         collect(); return;
       }
       case 'say': api.sound('pop'); await bubble(String(argText(arg))); return;
-      case 'playSound': beep(arg); notes(); await gsap.to({}, { duration: .6 }); return;
+      case 'playSound': world.soundAt = world.blinks || 0; beep(arg); notes(); await gsap.to({}, { duration: .6 }); return;
       case 'wait': await gsap.to({}, { duration: mode === 'sensor' ? arg : Math.min(arg, 1) * .8 }); return;
       case 'ledOn': case 'ledOff': setLED(op === 'ledOn'); await gsap.to({}, { duration: .25 }); return;
     }
@@ -379,9 +379,11 @@ export function mount(stage, cfg, api) {
     const g = svg.querySelector('.lb-ledglow'), l = svg.querySelector('.lb-led');
     if (g) gsap.to(g, { opacity: on ? 1 : 0, duration: .2 }); if (l) l.setAttribute('fill', on ? '#ff6a4a' : '#8e1e1a');
     api.sound(on ? 'pop' : 'click');
-    const now = gsap.ticker.time;
+    const now = gsap.globalTimeline.time(); // lab time: with reduced motion the labs run faster than the clock
     if (on) { world.onAt = now; if (!world.motionSeen) world.badEarly = true; if (world.motionNow) world.onWithMotion = true; }
-    else if (world.onAt != null) { world.maxOn = Math.max(world.maxOn || 0, now - world.onAt); world.onAt = null; }
+    else if (world.onAt != null) {
+      if (now - world.onAt >= .4 && (world.offAt == null || world.onAt - world.offAt >= .4)) world.blinks = (world.blinks || 0) + 1; world.offAt = now;
+      world.maxOn = Math.max(world.maxOn || 0, now - world.onAt); world.onAt = null; }
   }
 
   /* ---- run ---- */
@@ -440,6 +442,10 @@ export function mount(stage, cfg, api) {
     if (!w.onWithMotion) { api.mistake(); return api.say(script.some(n => n.op === 'ifSensor') ? t('The cat came, but the LED did not switch on. Put "turn LED on" inside the "if motion seen" block.') : t('Use an "if motion seen" block, so the code checks the sensor.'), 'bad'); }
     if (w.led) { api.mistake(); return api.say(t('The LED stayed on after the cat left. Add "wait" and then "turn LED off".'), 'bad'); }
     if ((w.maxOn || 0) < .6) { api.mistake(); return api.say(t('The LED only flickered! Add a "wait" block between "LED on" and "LED off".'), 'hint'); }
+    // Challenge level: a warning light that blinks an exact number of times, then sounds an alarm.
+    if (cfg.blinks && (w.blinks || 0) !== cfg.blinks) { api.mistake(); return api.say(t('I counted {n} clear blinks, but you need {want}. A blink is on, wait, off, wait. What could repeat it?', { n: w.blinks || 0, want: cfg.blinks }), 'hint'); }
+    if (cfg.sound && w.soundAt !== cfg.blinks) { api.mistake(); return api.say(w.soundAt == null ? t('The light is right. Now add a sound after the last blink.') : t('The sound came too early. Play it once, after the last blink.'), 'hint'); }
+    if (cfg.blinks) return win(t('Three clear blinks, then the alarm. That is a real warning light!'));
     win(t('Light on when the cat came, off after it left. Your room is smart!'));
   }
   async function runSensor() {
@@ -466,7 +472,7 @@ export function mount(stage, cfg, api) {
         await gsap.to({}, { duration: .08 });
       }
     } finally { a.classList.remove('walking'); cat.kill(); }
-    if (world.onAt != null) world.maxOn = Math.max(world.maxOn || 0, gsap.ticker.time - world.onAt);
+    if (world.onAt != null) world.maxOn = Math.max(world.maxOn || 0, gsap.globalTimeline.time() - world.onAt);
   }
   function win(msg) {
     if (done) return; done = true;

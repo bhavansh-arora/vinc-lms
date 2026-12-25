@@ -117,7 +117,7 @@ ask their device for reduced motion.
   - **People who do this work**: two real jobs for each project, what they do, what the
     student did that they do too, and how people start.
   - Scores in the five CBSE parts and viva practice questions.
-  - Ten drawn **badges** that show how close the next one is. A new badge is celebrated
+  - Eleven drawn **badges** that show how close the next one is. A new badge is celebrated
     once on each device, and waits if the student is typing or has moved on.
 - **Teacher** (new): only the sections the teacher is assigned to.
   - My classes: what to teach next in each section (with the textbook page and
@@ -176,9 +176,14 @@ portal:
   a guide called Vinci, sounds (with mute), up to 3 stars and confetti. Stars are
   saved, shown on the activity list, and earn the "Lab explorer" and "Lab star"
   badges. Designs made in a lab can be saved to the portfolio.
+- **A challenge level** for every lab, offered after a win ("Try a harder one") and on the
+  activity page. It is the same lab with less help or a harder job: bigger sums, clues in place
+  of names, "why does it go here?" questions, a smaller target, fewer blocks. Its stars are kept
+  apart from the first level's, so trying it can never lower a score. Winning five earns the
+  "Challenge champion" badge. It does not count towards CBSE marks.
 - **Teachers** can open any lesson in full and play any lab from Lesson plans,
   and see what share of the class has played it. Student pages for teachers,
-  schools and parents show labs played and stars.
+  schools and parents show labs played, stars and challenge levels won.
 
 **Vinci's voice.** Vinci reads the mission aloud when a lab starts and says the
 well-done message at the end, in the page's language. There is a Listen button on
@@ -325,6 +330,7 @@ assets/js/app/views/  student, parent, teacher, school, admin, profile; shared.j
                       mela.js writes, checks and prints Mela pages;
                       accounts.js is the Accounts page with add, password and delete dialogs
 assets/js/data/lessons/   One file per project (g6p1.js ... g8p6.js): the lesson and lab for each activity
+assets/js/data/harder/    The challenge levels: logic.js (numbers and rules), en.js and hi.js (words)
 assets/js/app/lab/    runtime.js (the lab player), kit.js (shared helpers), sprites*.js (SVG art),
                       types/ (one file per lab type), SPEC.md (how to write a lesson or a lab type)
 assets/css/lab.css, assets/css/lab/   Lab player styles and one stylesheet per lab type

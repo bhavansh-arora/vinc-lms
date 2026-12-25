@@ -167,6 +167,7 @@ function activitiesTab(ctx, p, pr) {
   const next = nextActivity(pr, p.id);
   const loaded = !!lessonsFor(p.id);
   pr.labs ||= {};
+  const hardWon = Object.values(pr.labs).filter(l => l.hard).length;
   const labStars = Object.values(pr.labs).reduce((n, l) => n + (l.stars || 0), 0);
   return {
     html: `<div class="proj-grid">
@@ -181,7 +182,7 @@ function activitiesTab(ctx, p, pr) {
               <span class="act-t"><b>${esc(a.title)}</b><small>${esc(a.task)}</small></span>
               <span class="act-meta">
                 ${isNext ? `<span class="tag todo">${t('Up next')}</span>` : st?.done ? `<span class="muted small">${t('Done {date}', { date: fmtDate(st.at) })}</span>` : ''}
-                ${kind ? `<span class="lab-pill" title="${t('Virtual lab: {title}', { title: esc(L.lab.title) })}"><span aria-hidden="true">${kind[1]}</span>${lab ? starsHtml(lab.stars) : `<span class="muted">${t('Lab')}</span>`}</span>` : ''}
+                ${kind ? `<span class="lab-pill" title="${t('Virtual lab: {title}', { title: esc(L.lab.title) })}"><span aria-hidden="true">${kind[1]}</span>${lab ? starsHtml(lab.stars) : `<span class="muted">${t('Lab')}</span>`}${lab?.hard ? `<span class="hard-mark" title="${t('Challenge level: {n} of 3 stars', { n: lab.hard.stars })}">${icon('up')}<span class="sr-only">${t('Challenge level: {n} of 3 stars', { n: lab.hard.stars })}</span></span>` : ''}</span>` : ''}
               </span>
               <span class="act-go" aria-hidden="true">${icon('arrow')}</span>
             </a>
@@ -189,7 +190,7 @@ function activitiesTab(ctx, p, pr) {
         }).join('')}</ol>
       </div>
       <aside class="proj-side">
-        <section class="card lab-sum"><h3 class="h-card">${icon('flask')} ${t('Virtual labs')}</h3><p>${t('<b class="big-num">{n}</b> of {total} played · <b>{stars}</b> ★', { n: Object.keys(pr.labs).length, total: p.activities.length, stars: labStars })}</p><p class="muted small">${t('Every activity has a short game that lets you practise it on screen. Try for three stars!')}</p></section>
+        <section class="card lab-sum"><h3 class="h-card">${icon('flask')} ${t('Virtual labs')}</h3><p>${t('<b class="big-num">{n}</b> of {total} played · <b>{stars}</b> ★', { n: Object.keys(pr.labs).length, total: p.activities.length, stars: labStars })}</p>${hardWon ? `<p>${icon('up')} ${t('Challenge levels won: {n}', { n: `<b>${hardWon}</b>` })}</p>` : ''}<p class="muted small">${t('Every activity has a short game that lets you practise it on screen. Try for three stars!')} ${t('After a win, a harder challenge level opens.')}</p></section>
         <section class="card"><h3 class="h-card">${icon('shield')} ${t('Stay safe')}</h3><ul>${p.safety.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>
         <section class="card"><h3 class="h-card">${icon('star')} ${t('By the end you can')}</h3><ul>${p.goals.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>
       </aside>

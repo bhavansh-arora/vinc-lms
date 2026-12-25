@@ -22,6 +22,7 @@ const pairs = [];
 const want = process.argv.slice(2);
 for (const n of [6, 7, 8]) pairs.push([`grade${n}`, `assets/js/data/grade${n}.js`, `assets/js/data/hi/grade${n}.js`]);
 for (const g of [6, 7, 8]) for (let p = 1; p <= 6; p++) pairs.push([`g${g}p${p}`, `assets/js/data/lessons/g${g}p${p}.js`, `assets/js/data/lessons/hi/g${g}p${p}.js`]);
+pairs.push(['harder labs', 'assets/js/data/harder/en.js', 'assets/js/data/harder/hi.js']);
 
 let problems = 0;
 for (const [name, en, hi] of pairs) {
@@ -49,7 +50,7 @@ for (const [name, en, hi] of pairs) {
     }
     if (typeof e === 'string') {
       if (typeof h !== 'string') return out.push(`${path}: should be text`);
-      if (FROZEN.has(key) || (looksLikeCode(e) && !TEXT_KEYS.has(key))) { if (e !== h) out.push(`${path}: must stay "${e}" (code value), found "${h}"`); return; }
+      if (FROZEN.has(key) || (looksLikeCode(e) && !TEXT_KEYS.has(key) && !path.includes('.units.'))) { if (e !== h) out.push(`${path}: must stay "${e}" (code value), found "${h}"`); return; }
       strings++;
       if (e === h && hasLatinWords(e)) { same++; if (sameList.length < 8) sameList.push(`${path}: "${e.slice(0, 60)}"`); }
       return;

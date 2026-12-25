@@ -76,21 +76,26 @@ const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6
  * Open a lab full screen.
  * @param {object} cfg   lab config (see SPEC.md); cfg.type picks the engine
  * @param {object} opts  { form: 'life'|'machines'|'services', label: 'Activity 3', best: 0..3,
- *                         onComplete({stars, score}), onPortfolio(dataUrl, title) }
- * @returns {Promise<{stars:number, score:number}|null>} resolves when the lab is closed
+ *                         key: 'g6p1#3' (its lesson; offers the challenge level after a win), hardBest: 0..3,
+ *                         level: 2 to open straight at the challenge, skip: true to offer it on the first card too,
+ *                         onComplete({stars, score, level}), onPortfolio(dataUrl, title) }
+ * @returns {Promise<{stars:number, score:number, level:1|2}|null>} resolves when the lab is closed
  */
-export function openLab(cfg, opts = {}) {
+export function openLab(base, opts = {}) {
   return new Promise(resolve => {
-    let result = null;
+    let result = null, cfg = base, level = opts.level === 2 && opts.key ? 2 : 1;
+    const best = { 1: opts.best || 0, 2: opts.hardBest || 0 };
+    // Built afresh for every round, because some challenges use new numbers each time.
+    const challenge = () => (opts.key ? import('./harder.js').then(m => m.harder(base, opts.key)).catch(e => { console.error(e); return null; }) : Promise.resolve(null));
     const d = document.createElement('dialog');
     d.className = `lab f-${opts.form || 'life'}`;
     d.setAttribute('aria-label', t('Virtual lab: {title}', { title: cfg.title || '' }));
     d.innerHTML = `
       <header class="lab-top">
         <button class="lab-btn lab-x" type="button" aria-label="${t('Close the lab')}">${ico('close')}</button>
-        <div class="lab-ttl"><small>${esc(opts.label || t('Virtual lab'))}</small><b>${esc(cfg.title || t('Virtual lab'))}</b></div>
+        <div class="lab-ttl"><small></small><b>${esc(cfg.title || t('Virtual lab'))}</b></div>
         <div class="lab-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
-        <div class="lab-stars" aria-label="${t('Best: {n} of 3 stars', { n: opts.best || 0 })}">${[1, 2, 3].map(i => `<span class="${i <= (opts.best || 0) ? 'on' : ''}">${STAR}</span>`).join('')}</div>
+        <div class="lab-stars" role="img">${[1, 2, 3].map(() => `<span>${STAR}</span>`).join('')}</div>
         <button class="lab-btn lab-snd" type="button" aria-pressed="${!muted}" aria-label="${t('Sound')}">${ico(muted ? 'mute' : 'sound')}</button>
         <button class="lab-btn lab-re" type="button" aria-label="${t('Start again')}">${ico('restart')}</button>
       </header>
@@ -100,12 +105,13 @@ export function openLab(cfg, opts = {}) {
         <div class="lab-cover lab-start">
           <div class="lab-card">
             <span class="lab-card-ic">${sprite('mascot')}</span>
-            <p class="lab-kicker">${esc(opts.label || t('Virtual lab'))}</p>
+            <p class="lab-kicker"></p>
             <h2>${esc(cfg.title || t('Virtual lab'))}</h2>
-            <p class="lab-mission">${esc(cfg.mission || '')}</p>
+            <p class="lab-mission"></p>
             <button class="lab-listen" type="button" hidden>${ico('sound')} <span>${t('Listen')}</span></button>
-            ${cfg.fact ? `<p class="lab-fact"><b>${t('Did you know?')}</b> ${esc(cfg.fact)}</p>` : ''}
-            <button class="lab-go" type="button">${ico('play')} ${t('Start the lab')}</button>
+            <p class="lab-fact" hidden></p>
+            <button class="lab-go" type="button"></button>
+            <button class="lab-skip" type="button" hidden>${ico('up')} ${t('Go to the challenge level')}</button>
           </div>
         </div>
       </div>`;
@@ -119,13 +125,30 @@ export function openLab(cfg, opts = {}) {
     const talking = on => { d.classList.toggle('talking', on); listen.classList.toggle('on', on); listen.querySelector('span').textContent = on ? t('Stop') : t('Listen'); };
     const say1 = text => (muted ? Promise.resolve(false) : speak(text, L, talking));
     mascot.disabled = true;
-    hasVoice(cfg.mission, L).then(yes => { listen.hidden = !yes; mascot.disabled = !yes; });
+    // The cover, the top bar and the stars for the level being played.
+    function dress() {
+      const hard = level === 2, name = opts.label || t('Virtual lab'), text = cfg.mission;
+      d.classList.toggle('is-hard', hard);
+      $('.lab-ttl small').textContent = hard ? `${name} · ${t('Challenge level')}` : name;
+      $('.lab-kicker').textContent = hard ? t('Challenge level') : name;
+      $('.lab-mission').textContent = text || '';
+      const fact = $('.lab-fact'); fact.hidden = !cfg.fact; fact.innerHTML = cfg.fact ? `<b>${t('Did you know?')}</b> ${esc(cfg.fact)}` : '';
+      $('.lab-start .lab-go').innerHTML = `${ico('play')} ${hard ? t('Start the challenge') : t('Start the lab')}`;
+      $('.lab-skip').hidden = hard || !opts.key || !opts.skip;
+      showBest();
+      listen.hidden = true; mascot.disabled = true;
+      hasVoice(text, L).then(yes => { if (text !== cfg.mission) return; listen.hidden = !yes; mascot.disabled = !yes; });
+    }
+    function showBest() {
+      $('.lab-stars').setAttribute('aria-label', t('Best: {n} of 3 stars', { n: best[level] }));
+      d.querySelectorAll('.lab-stars span').forEach((s, i) => s.classList.toggle('on', i < best[level]));
+    }
     const unmute = () => { if (muted) $('.lab-snd').click(); };
     listen.onclick = () => { if (d.classList.contains('talking')) { stopVoice(); talking(false); return; } unmute(); heard = true; say1(cfg.mission); };
     mascot.onclick = () => { unmute(); say1(cfg.mission); };
 
     const api = {
-      cfg, reduced: REDUCED, sound, sprite: (n, o) => sprite(n, o), hasSprite,
+      get cfg() { return cfg; }, reduced: REDUCED, sound, sprite: (n, o) => sprite(n, o), hasSprite,
       art: item => itemArt(item),
       say(text, kind = 'info') {
         say.parentElement.className = `lab-say ${kind}`;
@@ -144,7 +167,7 @@ export function openLab(cfg, opts = {}) {
         if (done) return;
         done = true;
         const s = stars ?? (mistakes <= 1 ? 3 : mistakes <= 3 ? 2 : 1);
-        result = { stars: s, score };
+        result = { stars: s, score, level };
         api.progress(1);
         opts.onComplete?.(result);
         setTimeout(() => showWin(s, message || cfg.win || t('Brilliant work!')), REDUCED ? 0 : 650);
@@ -169,17 +192,36 @@ export function openLab(cfg, opts = {}) {
         return null;
       }
     }
-    let modP = boot();
+    let modP = null, starting = false;
 
     async function start() {
-      const mod = await modP; if (!mod || !d.open) return;
+      if (starting) return; starting = true;
+      const mod = await modP; if (!mod || !d.open) { starting = false; return; }
       sound('whoosh');
       if (!heard) say1(cfg.mission);
       heard = true;
       const cover = $('.lab-start');
       if (gsapRef && !REDUCED) await gsapRef.to(cover, { opacity: 0, scale: 1.04, duration: .35, ease: 'power2.in' });
-      cover.hidden = true;
+      cover.hidden = true; starting = false;
       run(mod, true);
+    }
+    // Move to the challenge level: show its brief on the cover first. False when this lab has none.
+    async function goHard() {
+      const next = await challenge();
+      if (!next || !d.isConnected) return false;
+      stopVoice(); teardown(); stage.innerHTML = '';
+      cfg = next; level = 2; heard = false; api.progress(0); say.textContent = '';
+      const cover = $('.lab-start'); cover.hidden = false; cover.style.cssText = '';
+      if (gsapRef) gsapRef.set(cover, { clearProps: 'all' });
+      dress();
+      if (gsapRef && !REDUCED) gsapRef.from(cover.querySelector('.lab-card'), { y: 40, opacity: 0, scale: .94, duration: .5, ease: 'back.out(1.6)' });
+      $('.lab-start .lab-go').focus();
+      return true;
+    }
+    async function again() {
+      const mod = await modP; if (!mod) return;
+      if (level === 2) cfg = await challenge() || cfg;
+      if (d.isConnected) run(mod);
     }
     function run(mod, first = false) {
       if (!first) stopVoice();
@@ -208,11 +250,12 @@ export function openLab(cfg, opts = {}) {
         <div class="win-stars">${[1, 2, 3].map(i => `<span class="${i <= stars ? 'on' : ''}">${STAR}</span>`).join('')}</div>
         <h2>${heading}</h2>
         <p>${esc(message)}</p>
-        <div class="win-btns"><button class="lab-go ghost" data-again type="button">${ico('restart')} ${t('Play again')}</button><button class="lab-go" data-close type="button">${t('Back to the lesson')} ${ico('arrow')}</button></div>
+        <div class="win-btns">${level === 1 && opts.key ? `<button class="lab-go" data-harder type="button">${ico('up')} ${t('Try a harder one')}</button>` : ''}
+          <button class="lab-go ghost" data-again type="button">${ico('restart')} ${t('Play again')}</button><button class="lab-go ${level === 1 && opts.key ? 'ghost' : ''}" data-close type="button">${t('Back to the lesson')} ${ico('arrow')}</button></div>
       </div>`;
       d.querySelector('.lab-body').append(w);
-      const best = Math.max(stars, opts.best || 0);
-      d.querySelectorAll('.lab-stars span').forEach((s, i) => s.classList.toggle('on', i < best));
+      best[level] = Math.max(stars, best[level]);
+      showBest();
       if (gsapRef && !REDUCED) {
         const tl = gsapRef.timeline();
         tl.from(w, { opacity: 0, duration: .3 })
@@ -220,9 +263,11 @@ export function openLab(cfg, opts = {}) {
           .from(w.querySelectorAll('.win-stars span'), { scale: 0, rotate: -120, duration: .6, stagger: .15, ease: 'back.out(2.4)' }, '-=.2');
         burst(w.querySelector('.win-stars'), gsapRef);
       }
-      w.querySelector('[data-again]').onclick = async () => { const mod = await modP; w.remove(); run(mod); };
+      const more = w.querySelector('[data-harder]');
+      w.querySelector('[data-again]').onclick = async () => { await again(); w.remove(); };
       w.querySelector('[data-close]').onclick = () => close();
-      w.querySelector('[data-close]').focus();
+      if (more) more.onclick = async () => { more.disabled = true; sound('whoosh'); if (!await goHard()) more.remove(); };
+      (more || w.querySelector('[data-close]')).focus();
     }
 
     function close() {
@@ -233,14 +278,18 @@ export function openLab(cfg, opts = {}) {
     d.addEventListener('close', () => { stopVoice(); teardown(); d.remove(); resolve(result); });
     d.addEventListener('cancel', e => { e.preventDefault(); close(); });
     $('.lab-x').onclick = close;
-    $('.lab-go').onclick = start;
-    $('.lab-re').onclick = async () => { const mod = await modP; if (!mod || !$('.lab-start').hidden) return; sound('click'); run(mod); };
+    $('.lab-start .lab-go').onclick = start;
+    $('.lab-skip').onclick = async e => { const b = e.currentTarget; b.disabled = true; await modP; sound('click'); if (!await goHard()) b.remove(); b.disabled = false; };
+    $('.lab-re').onclick = async () => { if (!await modP || !$('.lab-start').hidden) return; sound('click'); again(); };
     $('.lab-snd').onclick = e => {
       muted = !muted; if (muted) { stopVoice(); talking(false); } try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch { /* ignore */ }
       e.currentTarget.innerHTML = ico(muted ? 'mute' : 'sound'); e.currentTarget.setAttribute('aria-pressed', String(!muted));
     };
+    if (level === 2) modP = challenge().then(next => { if (next) cfg = next; else level = 1; dress(); return boot(); });
+    else modP = boot();
+    dress();
     d.showModal();
-    $('.lab-go').focus();
+    $('.lab-start .lab-go').focus();
     modP.then(() => { if (gsapRef && !REDUCED) gsapRef.from(d.querySelector('.lab-start .lab-card'), { y: 40, opacity: 0, scale: .94, duration: .6, ease: 'back.out(1.6)' }); });
   });
 }
@@ -276,7 +325,7 @@ function ico(n) {
   const P = {
     close: '<path d="M6 6l12 12M18 6L6 18"/>', play: '<path d="M8 5v14l11-7z" fill="currentColor"/>', restart: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/>',
     sound: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>', mute: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/>',
-    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', up: '<path d="M6 13l6-6 6 6M6 19l6-6 6 6"/>',
   };
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 }

@@ -33,6 +33,10 @@
 .lab-match .mt-card.is-active, .lab-match .mt-card.is-selected { border-color: var(--amber); background: color-mix(in srgb, var(--amber-soft) 55%, var(--card)); box-shadow: 0 0 0 5px color-mix(in srgb, var(--amber) 26%, transparent), 0 14px 24px -14px rgba(43, 26, 16, .6); }
 .lab-match .mt-card.is-target { border-color: var(--amber); box-shadow: 0 0 0 5px color-mix(in srgb, var(--amber) 34%, transparent); transform: scale(1.03); }
 .lab-match .mt-card.is-wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 11%, var(--card)); }
+.lab-match .mt-card.is-linked { cursor: pointer; border-style: dashed; border-color: color-mix(in srgb, var(--amber) 70%, var(--line)); background: color-mix(in srgb, var(--amber-soft) 40%, var(--card)); }
+.lab-match .mt-check { align-self: center; position: sticky; bottom: 10px; z-index: 3; }
+.lab-match .mt-check:disabled { opacity: 1; background: color-mix(in srgb, var(--lf) 35%, var(--card)); }
+.lab-match .mt-check[hidden] { display: none; }
 .lab-match .mt-card.is-matched { cursor: default; border-color: color-mix(in srgb, var(--c) 75%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 9%, var(--card)), color-mix(in srgb, var(--c) 18%, var(--card))); }
 .lab-match .mt-card.is-matched .mt-peg { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 45%, #fff), var(--c)); }
 

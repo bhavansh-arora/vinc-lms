@@ -841,6 +841,9 @@ code.code { font: 600 1em var(--mono); padding: .05em .4em; border-radius: 6px; 
 .lab-kind { position: absolute; right: 6px; bottom: 6px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: var(--card); font-size: 1.3rem; box-shadow: var(--shadow-sm); animation: act-bob 3s ease-in-out infinite; }
 @keyframes act-bob { 50% { transform: translateY(-4px) rotate(-6deg); } }
 .ah-lab-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ah-hard { margin-top: 10px; }
+.hard-mark { display: inline-grid; color: var(--amber-ink); }
+.hard-mark .ic { width: 15px; height: 15px; }
 #play-lab { animation: act-glow 2.6s ease-in-out infinite; }
 @keyframes act-glow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 40%, transparent); } 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--brand) 0%, transparent); } }
 

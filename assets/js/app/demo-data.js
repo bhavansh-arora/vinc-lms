@@ -109,6 +109,8 @@ export function buildDemo() {
           pr.acts[a.n] = { done: true, at: when, note: star || r() < .6 ? pick(NOTES) : '' };
           pr.steps[a.n] = Array.from({ length: 12 }, (_, x) => x);
           if (star || r() < .85) pr.labs[a.n] = { stars: star ? (r() < .85 ? 3 : 2) : clamp(Math.round(able * 3 + r() - .5), 1, 3), at: when, tries: 1 + Math.floor(r() * 2) };
+          // Some of the best ones have won the challenge level as well (no r() here, so the rest of the demo stays the same).
+          if (pr.labs[a.n]?.stars === 3 && (star ? j % 3 !== 2 : (i + j + pi) % 4 === 0)) pr.labs[a.n].hard = { stars: 1 + (i + j * 2 + pi + (star ? 1 : 0)) % 3, at: when, tries: 1 };
           if (when > now - 6 * DAY) log.push({ at: when, who: st.name, what: `completed "${a.title}"`, schoolId: sch.id });
         }
         const last = at(done - 1);

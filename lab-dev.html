@@ -20,7 +20,7 @@
 </head>
 <body>
 <h1>Lab dev harness</h1>
-<p>Open a lab type's demo config, or a lesson's lab: <code>lab-dev.html?lesson=g6p1&amp;n=3</code>. Sprites are listed below.</p>
+<p>Open a lab type's demo config, or a lesson's lab: <code>lab-dev.html?lesson=g6p1&amp;n=3</code> (add <code>&amp;level=2</code> for its challenge level). Sprites are listed below.</p>
 <div class="row" id="types"></div>
 <div class="row" id="lessons"></div>
 <h2>Sprites (<span id="n"></span>)</h2>
@@ -39,12 +39,12 @@ for (const t of TYPES) {
   };
 }
 const q = new URLSearchParams(location.search);
-async function openLesson(pid, n) {
+async function openLesson(pid, n, level = 1) {
   const m = await import(isHi() ? `./assets/js/data/lessons/hi/${pid}.js` : `./assets/js/data/lessons/${pid}.js`);
   const L = m.LESSONS[n];
-  console.log('result', await openLab(L.lab, { form: m.FORM || 'life', label: `${pid} · Activity ${n}` }));
+  console.log('result', await openLab(L.lab, { form: m.FORM || 'life', label: `${pid} · Activity ${n}`, key: `${pid}#${n}`, level, skip: true }));
 }
-if (q.get('lesson')) openLesson(q.get('lesson'), +q.get('n') || 1);
+if (q.get('lesson')) openLesson(q.get('lesson'), +q.get('n') || 1, +q.get('level') || 1);
 if (q.get('type')) document.querySelectorAll('#types button').forEach(b => { if (b.textContent === q.get('type')) b.click(); });
 const names = spriteNames().sort();
 document.getElementById('n').textContent = names.length;

@@ -518,7 +518,8 @@ export function mount(stage, cfg, api) {
       <g class="xp-vf-batt" transform="translate(${VW / 2 - 50} ${-VH / 2 + 15})"><rect width="30" height="14" rx="3"/><rect x="31" y="4" width="3" height="6"/><rect x="3" y="3" width="18" height="8" rx="1.5" class="xp-vf-batt-in"/></g>
       <rect class="xp-grab" x="${-VW / 2}" y="${-VH / 2}" width="${VW}" height="${VH}" fill="transparent"/></g>` : '';
 
-  const toolText = identify
+  const riddle = !!cfg.hard; // challenge level: a clue instead of a name
+  const toolText = identify && (diagram || !riddle)
     ? { magnifier: ['🔍', t('Some parts hide! Use the magnifier, then tap the numbered dot.')], camera: ['📷', t('Frame the numbered dot of the part, then press the shutter.')], tap: ['👆', t('Tap the numbered dot on the part I name.')] }[tool]
     : { magnifier: ['🔍', t('Drag the magnifier. Hold it still over something to look closer.')], camera: ['📷', t('Frame something in the viewfinder, then press the shutter.')], tap: ['👆', t('Tap anything you spot in the scene.')] }[tool];
   const root = document.createElement('div');
@@ -526,7 +527,7 @@ export function mount(stage, cfg, api) {
   root.innerHTML = `
     <div class="xp-bar">
       <div class="xp-chip xp-toolchip"><span aria-hidden="true">${toolText[0]}</span><span>${esc(toolText[1])}</span></div>
-      ${identify ? `<div class="xp-chip xp-target" aria-live="polite"><small>${t('Find the')}</small><b></b></div>` : ''}
+      ${identify ? `<div class="xp-chip xp-target${riddle ? ' is-clue' : ''}" aria-live="polite"><small>${riddle ? t('What is it?') : t('Find the')}</small><b></b></div>` : ''}
       <div class="xp-chip xp-count" aria-live="polite"><b>0</b><span>/ ${need}</span><small>${identify ? t('named') : t('found')}</small></div>
       <button type="button" class="xp-hint"><span aria-hidden="true">💡</span> ${t('Hint')}</button>
     </div>
@@ -704,7 +705,7 @@ export function mount(stage, cfg, api) {
       el?.classList.add('is-wrong');
       if (el && !api.reduced) gsap.fromTo(el.querySelector('.xp-mk-dot') || el, { x: 0 }, { x: 0, duration: .45, keyframes: { x: [0, -6, 6, -4, 3, 0] } });
       later(() => el?.classList.remove('is-wrong'), 700);
-      api.say(`${t('Not that one: that is the {label}.', { label: s.label })} ${target.hint || t('Look again for the {label}.', { label: target.label })}`, 'bad');
+      api.say(`${t('Not that one: that is the {label}.', { label: s.label })} ${riddle ? t('Read the clue again.') : target.hint || t('Look again for the {label}.', { label: target.label })}`, 'bad');
       return;
     }
     found(s);
@@ -763,7 +764,7 @@ export function mount(stage, cfg, api) {
     target = left[Math.floor(Math.random() * left.length)];
     const t = $('.xp-target');
     if (t) {
-      t.querySelector('b').innerHTML = `<span class="xp-target-art">${api.art(target)}</span>${esc(target.label)}`;
+      t.querySelector('b').innerHTML = riddle ? esc(target.clue) : `<span class="xp-target-art">${api.art(target)}</span>${esc(target.label)}`;
       if (!api.reduced) gsap.fromTo(t, { scale: .8, opacity: .3 }, { scale: 1, opacity: 1, duration: .5, ease: 'back.out(2.4)' });
     }
     root.querySelectorAll('.xp-hs.is-target').forEach(g => g.classList.remove('is-target'));
@@ -892,7 +893,7 @@ export function mount(stage, cfg, api) {
     if (narrow) view.scrollTo({ left: s.x / W * view.scrollWidth - view.clientWidth / 2, behavior: api.reduced ? 'auto' : 'smooth' });
     const where = s.y < H * .35 ? 'up high' : s.y > H * .7 ? 'down low' : 'in the middle';
     const side = s.x < W * .35 ? 'on the left' : s.x > W * .65 ? 'on the right' : 'near the centre';
-    api.say(`${t(identify ? 'The {label} is {where}, {side}.' : 'Look {where}, {side}.', { label: s.label, where: t(where), side: t(side) })}${s.hidden && tool !== 'tap' ? ` ${t(tool === 'camera' ? 'It is well hidden: use the camera zoom!' : 'It is well hidden: use the magnifier!')}` : ''}`, 'hint');
+    api.say(`${t(identify && !riddle ? 'The {label} is {where}, {side}.' : 'Look {where}, {side}.', { label: s.label, where: t(where), side: t(side) })}${s.hidden && tool !== 'tap' ? ` ${t(tool === 'camera' ? 'It is well hidden: use the camera zoom!' : 'It is well hidden: use the magnifier!')}` : ''}`, 'hint');
     if (!identify && tool === 'magnifier' && s.hidden) placeTool(s.x + (Math.random() > .5 ? 120 : -120), s.y);
   });
   if (!api.reduced) {
@@ -931,7 +932,7 @@ export function mount(stage, cfg, api) {
   }
 
   /* ---------- intro ---------- */
-  api.say(identify ? `${t('Find each part I name.')} ${toolText[1]}` : `${toolText[1]} ${t('Find {n} things.', { n: need })}`);
+  api.say(riddle ? `${t('Read the clue at the top, then find what it describes.')} ${toolText[1]}` : identify ? `${t('Find each part I name.')} ${toolText[1]}` : `${toolText[1]} ${t('Find {n} things.', { n: need })}`);
   if (!api.reduced) {
     const tl = gsap.timeline({ delay: .15 });
     tl.from(root.querySelectorAll('.xp-world .xp-far'), { y: 40, opacity: 0, duration: .8, ease: 'power3.out' })

@@ -70,6 +70,7 @@
 .lab-token.dragging { box-shadow: 0 18px 30px -10px rgba(43, 26, 16, .45); border-color: var(--lf); cursor: grabbing; }
 .lab-act { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--lf); color: #fff; font: 700 1rem var(--body); cursor: pointer; transition: transform .2s, opacity .2s; }
 .lab-act:hover { filter: brightness(1.08); box-shadow: 0 6px 16px -8px var(--lf); } .lab-act:disabled { opacity: .5; cursor: default; filter: none; box-shadow: none; }
+@media (prefers-color-scheme: dark) { .lab-go:not(.ghost), .lab-act:not(.ghost) { color: #1C130C; } } /* the project colours are light here */
 .lab-act.ghost { background: var(--card); color: var(--ink); border: 2px solid var(--line); }
 .lab-panel { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 16px; box-shadow: 0 10px 26px -18px rgba(43, 26, 16, .45); }
 .lab-h { font: 600 1.15rem var(--display); margin: 0 0 8px; }
@@ -102,3 +103,31 @@ button.lab-mascot:disabled { cursor: default; }
 .lab.talking :is(.lab-mascot, .lab-card-ic) svg { animation: lab-talk .5s ease-in-out infinite alternate; transform-origin: 50% 90%; }
 @keyframes lab-talk { from { transform: rotate(-3deg) scale(1); } to { transform: rotate(3deg) scale(1.05); } }
 @media (prefers-reduced-motion: reduce) { .lab.talking :is(.lab-mascot, .lab-card-ic) svg { animation: none; } }
+
+/* Challenge level: a warm stripe under the bar, the switch on the first card, and the "why?" question card. */
+.lab.is-hard .lab-top::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 4px; background: repeating-linear-gradient(115deg, var(--amber) 0 14px, var(--lf) 14px 28px); pointer-events: none; }
+.lab.is-hard .lab-kicker { padding: .35em 1em; border-radius: 999px; background: var(--amber-soft); color: var(--amber-ink); }
+.lab-skip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font: 700 .95rem var(--body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.lab-skip[hidden] { display: none; }
+.lab-skip svg { width: 18px; height: 18px; }
+.lab-skip:hover { color: var(--ink); }
+.win-btns .lab-go { margin-top: 0; }
+.win-btns [data-harder] { flex: 1 1 100%; justify-content: center; }
+.lab-ask .lab-card { width: min(600px, 100%); }
+.lab-ask h3 { margin: 0; font: 600 1.3rem/1.35 var(--display); text-wrap: balance; }
+.ask-art { width: 72px; height: 72px; display: grid; place-items: center; }
+.ask-opts { display: grid; gap: 10px; width: 100%; margin-top: 4px; }
+.ask-opt { min-height: 52px; padding: 11px 16px; border-radius: 16px; border: 2px solid var(--line); background: var(--paper); color: var(--ink); font: 600 1rem/1.4 var(--body); text-align: left; cursor: pointer; transition: border-color .2s, background-color .2s; }
+.ask-opt:hover:enabled { border-color: var(--lf); background: var(--lf-soft); }
+.ask-opt:focus-visible, .lab-skip:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.ask-opt.ok { border-color: var(--ok); background: var(--olive-soft); }
+.ask-opt.no { border-color: var(--bad); color: var(--muted); text-decoration: line-through; cursor: default; }
+.ask-note { margin: 0; min-height: 1.5em; font-weight: 700; color: var(--ink-2); }
+@media (max-width: 640px) {
+  .lab-cover { padding: 12px; }
+  .lab-ask .lab-card { padding: 18px 14px; border-radius: 22px; }
+  .lab-ask h3 { font-size: 1.12rem; }
+  .ask-art { width: 56px; height: 56px; }
+  .ask-opt { font-size: .95rem; padding: 10px 13px; }
+  .win-btns .lab-go { flex: 1 1 100%; justify-content: center; }
+}

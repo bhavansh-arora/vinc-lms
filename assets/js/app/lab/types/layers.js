@@ -2,7 +2,7 @@
 // (compost bin, pot, bottle filter, trench, seed tray, bucket, tank, pit), then watch a time-lapse.
 // See ../SPEC.md §2.4. Everything is drawn here in SVG; textures are procedural and seeded, so the
 // same config always looks the same.
-import { h, esc, shuffle, shake, pop, sparkle } from '../kit.js';
+import { h, esc, explain, mask, reasons, shuffle, shake, pop, sparkle } from '../kit.js';
 import { t, isHi } from '../../../i18n.js';
 
 export const meta = { title: 'Build it layer by layer', needs: ['gsap'] };
@@ -399,7 +399,6 @@ export function mount(stage, cfg, api) {
     onClick() { if (!card.classList.contains('used')) setSel(sel === card ? null : card); },
   })[0]);
   const pointOf = e => { const t = e?.changedTouches?.[0] || e?.touches?.[0] || e; return { x: t?.clientX ?? 0, y: t?.clientY ?? 0 }; };
-  cards.forEach(card => card.addEventListener('click', e => { if (e.detail === 0 && !card.classList.contains('used')) setSel(sel === card ? null : card); }));
   drop.addEventListener('click', () => {
     if (finished) return;
     if (busy) { if (sel) queued = sel; return; }
@@ -425,15 +424,15 @@ export function mount(stage, cfg, api) {
     api.mistake(); wrongHere++;
     gsap.to(card, { x: 0, y: 0, duration: .45, ease: 'back.out(1.6)', onComplete: () => shake(api, card) });
     flashZone();
-    if (!l.real) api.say(`${t('{label}? No!', { label: l.label })} ${l.why || t('It does not belong in a {kind}.', { kind: kindName })}`, 'bad');
+    if (!l.real) api.say(`${t('{label}? No!', { label: l.label })} ${(!cfg.hard && l.why) || t('It does not belong in a {kind}.', { kind: kindName })}`, 'bad');
     else {
       const later = l.i > placed;
       let msg = t(later ? 'Not yet! {label} goes higher up.' : '{label} is already in.', { label: l.label });
-      if (wrongHere >= 2 && want.why) msg += isHi() ? ` ${t('Hint: {why}', { why: want.why })}` : ` Hint: the next layer ${lowerFirst(want.why).replace(/^(it|this|they) /i, '')}.`;
+      if (wrongHere >= 2 && want.why && !cfg.hard) msg += isHi() ? ` ${t('Hint: {why}', { why: want.why })}` : ` Hint: the next layer ${lowerFirst(want.why).replace(/^(it|this|they) /i, '')}.`;
       else msg += ` ${placed === 0 ? t('What should go right at the bottom?') : t('What comes just above {label}?', { label: isHi() ? layers[placed - 1].label : layers[placed - 1].label.toLowerCase() })}`;
       api.say(msg, 'bad');
     }
-    if (wrongHere >= 3) { const right = cards.find(c => !c.classList.contains('used') && c._layer.real && c._layer.label === want.label); if (right) { right.classList.add('glow'); gsap.fromTo(right, { rotation: -4 }, { rotation: 0, duration: .6, ease: 'elastic.out(1.2,.3)' }); } }
+    if (wrongHere >= (cfg.hard ? 5 : 3)) { const right = cards.find(c => !c.classList.contains('used') && c._layer.real && c._layer.label === want.label); if (right) { right.classList.add('glow'); gsap.fromTo(right, { rotation: -4 }, { rotation: 0, duration: .6, ease: 'elastic.out(1.2,.3)' }); } }
   }
   function flashZone() { zone.classList.remove('bad'); void zone.getBBox(); zone.classList.add('bad'); timers.push(setTimeout(() => zone.classList.remove('bad'), 700)); }
 
@@ -454,8 +453,16 @@ export function mount(stage, cfg, api) {
     api.progress(placed / (layers.length + (after.anim && after.anim !== 'none' ? 1 : .2)));
     const done = () => {
       addTag(idx);
-      api.say(`${l.label} — ${l.why || t('nicely done!')}`, 'good');
+      const ask = cfg.hard && l.why && cfg.ask.includes(idx);
+      api.say(`${l.label} — ${(!cfg.hard && l.why) || t('nicely done!')}`, 'good');
       sparkleAt(C.cx, bands[idx].y0);
+      if (ask) {
+        // Challenge level: the next layer waits until the child has said why this one goes here.
+        const why = x => mask(x.why, x.label), answer = why(l);
+        explain(api, { ask: t('Why does “{label}” go here?', { label: l.label }), answer, wrong: reasons(layers.filter((x, i) => i !== idx && x.why && cfg.ask.includes(i)).map(why), answer), item: l }).then(go);
+      } else go();
+    };
+    const go = () => {
       busy = false; root.classList.remove('busy');
       if (placed === layers.length) finish(); else drawGhost();
       if (queued && !finished) { const q = queued; queued = null; if (!q.classList.contains('used')) tryPlace(q); }

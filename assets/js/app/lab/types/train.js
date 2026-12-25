@@ -35,6 +35,9 @@ export function mount(stage, cfg, api) {
   const tests = (cfg.tests || []).filter(t => byKey[t.truth]);
   const timers = [];
   const later = (fn, ms) => { const t = setTimeout(fn, api.reduced ? Math.min(ms, 80) : ms); timers.push(t); return t; };
+  // Challenge level: a lopsided set of near-identical photos is already there, and the memory card has little room left.
+  const memory = cfg.hard ? Math.ceil(minS * 1.5) * classes.length : Infinity, passAt = cfg.hard ? 100 : 75, tough = cfg.hard ? 1 : .5, spread = cfg.hard ? .88 : .95;
+  const taken = () => classes.reduce((n, c) => n + c.shots.length, 0);
   let view = 'collect', active = classes[0], recording = null, recTimer = 0, idleTimer = 0, trained = null, rounds = 0, done = false, busy = false;
 
   /* ---------- tints as SVG filters (keep shading, change colour) ---------- */
@@ -131,6 +134,7 @@ export function mount(stage, cfg, api) {
   /* ---------- recording ---------- */
   function capture() {
     const c = recording; if (!c) return;
+    if (taken() >= memory) { stopRec(); api.sound('bad'); api.say(tr('The memory card is full: {n} photos. Clear a group that has too many, then share the space fairly.', { n: memory }), 'hint'); return; }
     current = variant(c);
     const f = showFrame(camBelt, current, .16);
     c.shots.push(current); c.combos.add(`${current.si}|${current.bg}`);
@@ -181,6 +185,7 @@ export function mount(stage, cfg, api) {
     later(idle, 500);
   }
   function updateCounts(c) {
+    if (cfg.hard) $('.tr-cam-tip').innerHTML = tr('Memory card: <b>{n}</b> of {max} photos used', { n: taken(), max: memory });
     const card = cards[c.i], n = c.shots.length;
     card.querySelector('.tr-ring b').textContent = n;
     card.querySelector('.tr-ring-v').setAttribute('stroke-dashoffset', r1(94.2 * (1 - sat(n / minS))));
@@ -228,7 +233,7 @@ export function mount(stage, cfg, api) {
     for (const c of classes) {
       const ts = tests.map((t, i) => ({ t, i })).filter(x => x.t.truth === c.key);
       const order = shuffle(ts.map((_, j) => j), 97 + c.i * 13);
-      ts.forEach((x, j) => { out[x.i] = { d: (order[j] + .5) / ts.length * .95 }; });
+      ts.forEach((x, j) => { out[x.i] = { d: (order[j] + tough) / ts.length * spread }; });
     }
     return tests.map((t, i) => {
       const T = byKey[t.truth], q = M[t.truth].q, d = out[i].d;
@@ -408,13 +413,13 @@ export function mount(stage, cfg, api) {
   function summary(R, right) {
     busy = false;
     const pct = Math.round(right / tests.length * 100);
-    const pass = pct >= 75;
+    const pass = pct >= passAt;
     const s = $('.tr-summary');
     s.hidden = false;
     s.className = `tr-summary ${pass ? 'pass' : 'fail'}`;
     const C = 2 * Math.PI * 26;
     s.innerHTML = `<div class="tr-score"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26"/><circle class="tr-score-v" cx="32" cy="32" r="26" stroke-dasharray="${r1(C)}" stroke-dashoffset="${r1(C)}"/></svg><b>${pct}%</b></div>
-      <div><p><b>${tr('{n} of {total} correct.', { n: right, total: tests.length })}</b> ${pass ? (right === tests.length ? tr('A perfect score!') : tr('That passes the 75% mark!')) : tr('It needs 75% to pass.')}</p>${pass ? '' : `<p class="tr-why">${esc(why(R))}</p><div class="tr-sbtns"><button type="button" class="tr-more">📸 ${tr('Collect more samples')}</button><button type="button" class="tr-retest ghost">🔁 ${tr('Test again')}</button></div>`}</div>`;
+      <div><p><b>${tr('{n} of {total} correct.', { n: right, total: tests.length })}</b> ${pass ? (right === tests.length ? tr('A perfect score!') : tr('That passes the 75% mark!')) : cfg.hard ? tr('This time every picture must be right.') : tr('It needs 75% to pass.')}</p>${pass ? '' : `<p class="tr-why">${esc(why(R))}</p><div class="tr-sbtns"><button type="button" class="tr-more">📸 ${tr('Collect more samples')}</button><button type="button" class="tr-retest ghost">🔁 ${tr('Test again')}</button></div>`}</div>`;
     s.scrollIntoView({ block: 'nearest', behavior: api.reduced ? 'auto' : 'smooth' });
     if (!api.reduced) { gsap.from(s, { y: 20, opacity: 0, duration: .5, ease: 'back.out(2)' }); gsap.to(s.querySelector('.tr-score-v'), { strokeDashoffset: C * (1 - pct / 100), duration: 1, ease: 'power2.out' }); }
     else s.querySelector('.tr-score-v').style.strokeDashoffset = C * (1 - pct / 100);
@@ -436,7 +441,16 @@ export function mount(stage, cfg, api) {
     if (+s.dataset.step === 0 && view === 'test' && !busy && !done) { goStep(0); later(idle, 300); }
   }));
   setActive(classes[0]);
-  api.say(tr('Hold the red Record button on a class to show the camera examples. Collect at least {n} for every class, then train your model.', { n: minS }));
+  if (cfg.hard) {
+    const c = classes[0], bucket = cards[0].querySelector('.tr-bucket');
+    bucket.innerHTML = '';
+    for (let i = 0; i < minS * 3; i++) {
+      const v = { ...variant(c), si: 0, item: c.samples[0], tint: c.samples[0].tint || c.tint, bg: 'table' };
+      c.shots.push(v); c.combos.add('0|table'); bucket.insertAdjacentHTML('beforeend', frameHtml(v, 'tr-thumb'));
+    }
+    updateCounts(c);
+    api.say(tr('Your friend took {n} photos of {name}, all on the same table. What would a fair set look like?', { n: c.shots.length, name: c.label }));
+  } else api.say(tr('Hold the red Record button on a class to show the camera examples. Collect at least {n} for every class, then train your model.', { n: minS }));
   if (!api.reduced) {
     gsap.from(cards, { x: 30, opacity: 0, duration: .5, stagger: .1, ease: 'power3.out', delay: .2 });
     gsap.from('.lab-train .tr-collect .tr-cam', { scale: .9, opacity: 0, duration: .55, ease: 'back.out(1.6)', delay: .1 });

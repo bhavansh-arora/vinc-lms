@@ -13,6 +13,9 @@
 .lab-explore .xp-target b { display: inline-flex; align-items: center; gap: 6px; font: 700 1.1rem var(--display); color: var(--ink); }
 .lab-explore .xp-target-art { width: 30px; height: 30px; display: inline-grid; place-items: center; }
 .lab-explore .xp-target-art .lab-emoji { font-size: 1.5rem; }
+.lab-explore .xp-target.is-clue { flex: 1 1 100%; border-radius: 18px; padding: 10px 16px; gap: 10px; align-items: baseline; }
+.lab-explore .xp-target.is-clue small { flex: none; }
+.lab-explore .xp-target.is-clue b { display: block; font: 600 1.05rem/1.45 var(--body); min-width: 0; }
 .lab-explore .xp-target.is-done b { color: var(--ok); }
 .lab-explore .xp-count { gap: 4px; font-family: var(--mono); }
 .lab-explore .xp-count b { font: 700 1.3rem var(--display); color: var(--lf); }

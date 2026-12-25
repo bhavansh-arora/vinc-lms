@@ -300,9 +300,9 @@ export function mount(stage, cfg, api) {
     svg.setAttribute('viewBox', narrow ? `0 0 400 ${350 + rowH * cats.length}` : '0 0 600 350');
     svg.innerHTML = `<circle cx="${cx}" cy="${cy + 6}" r="${R}" class="ct-pieshadow"/><circle cx="${cx}" cy="${cy}" r="${R}" class="ct-piebg"/>
       ${cats.map((c, i) => `<g class="ct-slice" data-key="${esc(c.key)}" style="--c:${c.col}"><path class="ct-sl" d=""/><text class="ct-pct" text-anchor="middle" dominant-baseline="central" opacity="0"></text></g>`).join('')}
-      <circle cx="${cx}" cy="${cy}" r="${R * .28}" class="ct-hole"/><text x="${cx}" y="${cy - 8}" class="ct-tot" text-anchor="middle" dominant-baseline="central">${tot}</text><text x="${cx}" y="${cy + 16}" class="ct-totl" text-anchor="middle">${esc(unitWord || t('in all'))}</text>
+      <circle cx="${cx}" cy="${cy}" r="${R * .28}" class="ct-hole"/><text x="${cx}" y="${cy - 8}" class="ct-tot" text-anchor="middle" dominant-baseline="central">${cfg.hard ? '?' : tot}</text><text x="${cx}" y="${cy + 16}" class="ct-totl" text-anchor="middle">${esc(unitWord || t('in all'))}</text>
       ${cats.map((c, i) => `<g class="ct-leg" data-key="${esc(c.key)}" style="--c:${c.col}" transform="translate(${narrow ? 40 : 352} ${ly + i * rowH})"><g class="ct-leg-in"><rect x="0" y="${rowH / 2 - 9}" width="18" height="18" rx="5" class="ct-sw"/>${svgArt(api, c, 26, rowH / 2 - 17, 34)}
-        <text x="68" y="${rowH / 2 - 7}" class="ct-legl" dominant-baseline="central">${esc(trunc(c.label, 17))}</text><text x="68" y="${rowH / 2 + 12}" class="ct-legv" dominant-baseline="central">${vs[i]} · ${fmtN(vs[i] / tot * 100)}%</text></g></g>`).join('')}`;
+        <text x="68" y="${rowH / 2 - 7}" class="ct-legl" dominant-baseline="central">${esc(trunc(c.label, 17))}</text><text x="68" y="${rowH / 2 + 12}" class="ct-legv" dominant-baseline="central">${vs[i]}${cfg.hard ? '' : ` · ${fmtN(vs[i] / tot * 100)}%`}</text></g></g>`).join('')}`;
     const sl = [...svg.querySelectorAll('.ct-slice')];
     const P = (a, r = R) => [cx + r * Math.sin(a), cy - r * Math.cos(a)];
     function draw(p) {
@@ -316,7 +316,7 @@ export function mount(stage, cfg, api) {
           path.setAttribute('d', `M${cx} ${cy}L${xa.toFixed(2)} ${ya.toFixed(2)}A${R} ${R} 0 ${e - a0 > Math.PI ? 1 : 0} 1 ${xb.toFixed(2)} ${yb.toFixed(2)}Z`);
         }
         const t = sl[i].querySelector('.ct-pct'), [tx, ty] = P(a0 + span / 2, R * .66);
-        t.setAttribute('x', tx); t.setAttribute('y', ty); t.textContent = span > .38 ? `${Math.round(v / tot * 100)}%` : '';
+        t.setAttribute('x', tx); t.setAttribute('y', ty); t.textContent = !cfg.hard && span > .38 ? `${Math.round(v / tot * 100)}%` : '';
         sl[i].dataset.mid = a0 + span / 2;
         a0 += span;
       });
@@ -425,7 +425,7 @@ export function mount(stage, cfg, api) {
     busy = true;
     b.classList.add('right');
     sparkle(api, b); pop(api, b, 1.08);
-    const hl = isCat(q.answer) ? [q.answer] : cats.filter(c => counts[c.key] === +q.answer).map(c => c.key);
+    const hl = isCat(q.answer) ? [q.answer] : cfg.hard ? [] : cats.filter(c => counts[c.key] === +q.answer).map(c => c.key);
     chartApi.highlight(hl);
     $('.ct-quiz').querySelectorAll('.ct-opt').forEach(x => { if (x !== b) x.disabled = true; });
     const why = $('.ct-why');

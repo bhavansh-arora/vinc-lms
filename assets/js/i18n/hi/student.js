@@ -6,6 +6,7 @@ export const patterns = [
   [/^scored (\d+)\/(\d+) on the (.+) quiz$/, 'ने $3 क्विज़ में $1/$2 अंक पाए'],
   [/^added "(.+)" to the (.+) portfolio$/, 'ने $2 पोर्टफोलियो में "$1" जोड़ा'],
   [/^finished the "(.+)" lab with (\d)★$/, 'ने "$1" लैब $2★ के साथ पूरी की'],
+  [/^won the challenge level of "(.+)" with (\d)★$/, 'ने "$1" का चुनौती लेवल $2★ के साथ जीता'],
   [/^completed "(.+)"$/, 'ने "$1" गतिविधि पूरी की'],
 ];
 
@@ -268,4 +269,13 @@ export default {
   'Year score so far: <b>{score}</b>': 'अब तक साल के अंक: <b>{score}</b>',
   'Kaushal Bodh asks children to notice where their skills matter at home (learning outcome 18). Here are simple things to try together.': 'कौशल बोध बच्चों से कहता है कि वे ध्यान दें कि घर पर उनके कौशल कहाँ काम आते हैं (सीखने का परिणाम 18)। यहाँ कुछ आसान काम हैं जिन्हें आप साथ मिलकर कर सकते हैं।',
   'Talk about these jobs: {jobs}.': 'इन कामों के बारे में बात करें: {jobs}।',
+
+  /* ---------------- challenge level of the labs ---------------- */
+  'Challenge champion': 'चुनौती चैंपियन',
+  'Win the challenge level in 5 virtual labs': '5 वर्चुअल लैब में चुनौती लेवल जीतो',
+  'Play the challenge again': 'चुनौती फिर से खेलो',
+  'Try the challenge level': 'चुनौती लेवल खेलो',
+  'Harder, with new questions': 'ज़्यादा मुश्किल, नए सवालों के साथ',
+  'Challenge level: {n} of 3 stars': 'चुनौती लेवल: 3 में से {n} तारे',
+  'After a win, a harder challenge level opens.': 'जीतने के बाद एक ज़्यादा मुश्किल चुनौती लेवल खुलता है।',
 };

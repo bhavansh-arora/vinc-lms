@@ -2,7 +2,7 @@
 // in the other column: a springy rope with a slight sag follows the pointer. A right pair tightens the
 // rope, ties a knot and throws a confetti puff; a wrong one flashes red and snaps back. Tap a card,
 // then a card in the other column, to connect without dragging (keyboard too). Config: SPEC.md §2.3.
-import { esc, shuffle } from '../kit.js';
+import { esc, explain, mask, reasons, shuffle } from '../kit.js';
 import { t } from '../../../i18n.js';
 
 export const meta = { title: 'Make the match', needs: ['gsap'] };
@@ -40,7 +40,8 @@ export function mount(stage, cfg, api) {
       <div class="mt-gap" style="grid-row:2 / span ${n}" aria-hidden="true"></div>
       <svg class="mt-ropes" aria-hidden="true"><g class="mt-rope-layer"></g><g class="mt-knot-layer"></g></svg>
     </div>
-    <p class="mt-tip">${t('Drag from a card to its partner, or tap one card and then its partner.')}</p>`;
+    <p class="mt-tip">${cfg.hard ? t('Connect all the pairs, then check them. Tap a connected card to untie it.') : t('Drag from a card to its partner, or tap one card and then its partner.')}</p>
+    ${cfg.hard ? `<button type="button" class="lab-act mt-check" disabled>${t('Check all the pairs')}</button>` : ''}`;
   stage.append(root);
   const board = root.querySelector('.mt-board'), svg = root.querySelector('.mt-ropes');
   const ropeLayer = svg.querySelector('.mt-rope-layer'), knotLayer = svg.querySelector('.mt-knot-layer');
@@ -117,7 +118,37 @@ export function mount(stage, cfg, api) {
   }
 
   /* ---------- Dragging (an invisible proxy is dragged; the card is the trigger) ---------- */
-  const isFree = el => !el.classList.contains('is-matched');
+  const isFree = el => !el.classList.contains('is-matched') && !el.classList.contains('is-linked');
+  // Challenge level: every pair is only linked at first; one button checks them all together.
+  const links = [], checkBtn = root.querySelector('.mt-check');
+  const linkOf = el => links.find(l => l.a === el || l.b === el);
+  const setCheck = () => { if (checkBtn) checkBtn.disabled = matched + links.length < n; };
+  function link(a, b, from, to, rope) {
+    const e = peg(to);
+    Object.assign(rope, { ends: [from, to], taut: true, ex: e.x, ey: e.y });
+    links.push({ a, b, from, to, rope });
+    [a, b].forEach(el => el.classList.add('is-linked'));
+    a.setAttribute('aria-label', t('{a}, connected to {b}', { a: labelOf(a), b: labelOf(b) })); b.setAttribute('aria-label', t('{a}, connected to {b}', { a: labelOf(b), b: labelOf(a) }));
+    api.sound('pop'); setCheck();
+    api.say(checkBtn.disabled ? t('Connected. You can still change it.') : t('All connected! Look at each pair once more, then check.'), 'info');
+  }
+  function unlink(l, bad) {
+    links.splice(links.indexOf(l), 1);
+    l.rope.ends = null; l.rope.taut = false;
+    [l.a, l.b].forEach(el => { el.classList.remove('is-linked'); el.setAttribute('aria-label', labelOf(el)); });
+    if (bad) l.rope.setColor('rust');
+    retract(l.rope, bad); setCheck();
+  }
+  checkBtn?.addEventListener('click', () => {
+    if (finished || checkBtn.disabled) return;
+    if (sel) deselect();
+    const good = links.filter(l => l.a.dataset.k === l.b.dataset.k), bad = links.filter(l => !good.includes(l));
+    good.forEach(l => { links.splice(links.indexOf(l), 1); [l.a, l.b].forEach(el => el.classList.remove('is-linked')); tie(l.a, l.b, l.from, l.to, l.rope); });
+    if (!bad.length) return;
+    api.mistake(); api.sound('bad');
+    bad.forEach(l => { unlink(l, true); [l.a, l.b].forEach(el => { el.classList.add('is-wrong'); later(() => el.classList.remove('is-wrong'), 900); }); });
+    api.say(t('{a} pairs are right and tied. {b} came loose. Think again about those!', { a: good.length, b: bad.length }), 'hint');
+  });
   const candidateAt = (cx, cy, from) => {
     const hit = document.elementFromPoint(cx, cy)?.closest?.('.mt-card');
     if (hit && root.contains(hit) && side(hit) !== side(from) && isFree(hit)) return hit;
@@ -164,12 +195,12 @@ export function mount(stage, cfg, api) {
     });
     drags.push(d);
     el._drag = d;
-    el.addEventListener('click', e => { if (e.detail === 0) tap(el); });
   });
 
   /* ---------- Tap / keyboard ---------- */
   function tap(el) {
     if (finished) return;
+    if (linkOf(el)) { if (sel) deselect(); unlink(linkOf(el)); api.sound('whoosh'); return; }
     if (!isFree(el)) { api.sound('tick'); api.say(t('“{label}” is already tied to its partner.', { label: labelOf(el) }), 'info'); return; }
     if (sel && sel.el === el) { deselect(); api.sound('click'); return; }
     if (sel && side(sel.el) !== side(el)) {
@@ -206,7 +237,8 @@ export function mount(stage, cfg, api) {
   const knots = [];
   function attempt(from, to, rope) {
     const a = side(from) === 'a' ? from : to, b = a === from ? to : from;
-    if (a.dataset.k === b.dataset.k) tie(a, b, from, to, rope);
+    if (cfg.hard) link(a, b, from, to, rope);
+    else if (a.dataset.k === b.dataset.k) tie(a, b, from, to, rope);
     else miss(a, b, to, rope);
   }
 
@@ -229,6 +261,7 @@ export function mount(stage, cfg, api) {
     }
     api.sound('pop');
     api.progress(matched / n);
+    if (cfg.hard) { if (matched === n) { checkBtn.hidden = true; api.say(t('Every pair is right! Now tell me why.'), 'good'); later(askWhy, 700); } return; }
     const msg = p.why || `${p.a.label} — ${p.b.label}.`;
     api.say(`${t(matched === n ? 'All tied up!' : ['Tied!', 'A perfect match!', 'Yes!', 'Knotted!'][matched % 4])} ${msg}`, 'good');
     if (matched === n) finish();
@@ -274,6 +307,13 @@ export function mount(stage, cfg, api) {
       board.append(c);
       gsap.to(c, { physics2D: { velocity: 140 + Math.random() * 200, angle: -90 + (Math.random() - .5) * 150, gravity: 520 }, rotation: (Math.random() - .5) * 720, opacity: 0, duration: .9 + Math.random() * .5, ease: 'power1.in', onComplete: () => c.remove() });
     }
+  }
+
+  async function askWhy() {
+    const both = p => `${p.a.label} ${p.b.label}`, clue = p => mask(p.why, both(p)), gaps = p => (clue(p).match(/___/g) || []).length;
+    const list = pairs.filter(p => p.why && !/^\W*___\W*$/.test(clue(p))).sort((x, y) => gaps(x) - gaps(y)), some = shuffle(list.slice(0, 4)).slice(0, 2);
+    for (const p of some) await explain(api, { ask: t('Why do “{a}” and “{b}” go together?', { a: p.a.label, b: p.b.label }), answer: clue(p), wrong: reasons(list.filter(x => x !== p).map(clue), clue(p)), item: p.a.sprite || p.a.emoji ? p.a : p.b });
+    finish();
   }
 
   function finish() {

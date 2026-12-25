@@ -4,6 +4,7 @@ import { db, school, section, childrenOf, projectsFor, lastActive } from '../sto
 import { projectScore, nextActivity, yearSummary, band } from '../scoring.js';
 import { esc, icon, art, ring, bar, fmtDate, timeAgo, daysUntil, FORM_COLOR, PART_COLOR } from '../ui.js';
 import { gallery, bindViews } from './student.js';
+import { labLine } from './shared.js';
 import { badges, badgeChip } from '../badges.js';
 import { avatarHtml } from '../avatars.js';
 import { melaParentRows, bindMelaParent } from './mela.js';
@@ -120,6 +121,7 @@ function scores(kid, { ids, prog, year }) {
       const p = projectById(id), sc = projectScore(prog[id], id);
       return `<section class="card f-${p.form}"><h3 class="h-card"><span class="form-dot"></span>${esc(p.title)}</h3>
         <ul class="parts">${WEIGHTS.map(w => `<li><div class="part-top"><b>${esc(w.label)}</b><span class="muted">${w.weight}%</span><span class="part-val">${sc.parts[w.key] == null ? t('Not yet') : `${sc.parts[w.key]}%`}</span></div>${bar(sc.parts[w.key], PART_COLOR[w.key])}</li>`).join('')}</ul>
+        ${labLine(kid.id, id)}
         <div class="total-row"><span>${sc.complete ? `${t('Score')} ` : t('Score so far')}</span><b>${sc.score == null ? '—' : `${sc.score}%`}</b><span class="chip">${band(sc.score)}</span></div></section>`;
     }).join('')}</div>
     <section class="card"><h3 class="h-card">${t('What the bands mean')}</h3><ul class="bands"><li>${t('<b>Exemplary</b> 85% and above')}</li><li>${t('<b>Proficient</b> 70–84%')}</li><li>${t('<b>Developing</b> 50–69%')}</li><li>${t('<b>Beginning</b> below 50%')}</li></ul><p class="muted small">${t('Year score so far: <b>{score}</b>', { score: year.score == null ? '—' : `${year.score}%` })}</p></section>

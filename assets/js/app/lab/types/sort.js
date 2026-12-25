@@ -2,7 +2,7 @@
 // crates, cardboard boxes). Lids and flaps react on hover, bins gulp items in with a squash, items
 // float gently in the tray and a combo counter rewards streaks. Tap an item, then a bin, to sort
 // without dragging (works with the keyboard too). Config: SPEC.md §2.1.
-import { esc, shuffle, sparkle } from '../kit.js';
+import { esc, explain, mask, reasons, shuffle, sparkle } from '../kit.js';
 import { t } from '../../../i18n.js';
 
 export const meta = { title: 'Sort it out', needs: ['gsap'] };
@@ -118,6 +118,10 @@ export function mount(stage, cfg, api) {
   const binById = Object.fromEntries(bins.map(b => [b.id, b]));
   const items = shuffle((cfg.items || []).map((it, i) => ({ ...it, i })));
   const total = items.length;
+  // Challenge level: some items ask "why?" once they are in the right bin. Never two at once, and the end waits for them.
+  const blanks = it => (mask(it.why, it.label).match(/___/g) || []).length;
+  const asks = new Set(cfg.hard ? items.filter(it => it.why).sort((a, b) => blanks(a) - blanks(b)).slice(0, Math.min(5, Math.ceil(total / 2))).map(it => it.i) : []);
+  let quiz = Promise.resolve();
   let sorted = 0, streak = 0, best = 0, picked = null, finished = false;
   const timers = [], drags = [], floats = new Map(), counts = {};
   const later = (fn, ms) => { const t = setTimeout(fn, R ? Math.min(ms, 60) : ms); timers.push(t); return t; };
@@ -267,8 +271,7 @@ export function mount(stage, cfg, api) {
       onClick() { pick(el); },
     });
     drags.push(d);
-    // keyboard / assistive-tech activation (pointer taps are handled by Draggable's onClick)
-    el.addEventListener('click', e => { if (e.detail === 0) pick(el); });
+    // Enter, Space and assistive tech arrive as clicks, which Draggable's onClick also handles.
   });
 
   binEls.forEach((el, i) => {
@@ -340,8 +343,12 @@ export function mount(stage, cfg, api) {
     showCombo();
     const why = it.why ? ` ${it.why}` : ` ${t('{item} belongs in {bin}.', { item: it.label, bin: b.label })}`;
     const cheer = streak >= 5 ? t('On fire! {n} in a row!', { n: streak }) : streak >= 3 ? t('Combo ×{n}!', { n: streak }) : t(['Yes!', 'Right!', 'Spot on!', 'Correct!'][sorted % 4]);
-    api.say(`${cheer}${why}`, 'good');
-    if (sorted === total) finish();
+    if (asks.has(it.i)) {
+      api.say(cheer, 'good');
+      const others = items.filter(x => x.why && x.bin !== it.bin).map(x => mask(x.why, x.label)), answer = mask(it.why, it.label);
+      quiz = quiz.then(() => explain(api, { ask: t('Why does “{item}” go in “{bin}”?', { item: it.label, bin: b.label }), answer, wrong: reasons(others, answer), item: it }));
+    } else api.say(`${cheer}${cfg.hard ? '' : why}`, 'good');
+    if (sorted === total) quiz.then(finish);
   }
 
   function addToPile(b, it) {
@@ -371,7 +378,7 @@ export function mount(stage, cfg, api) {
       gsap.fromTo(el, { x: 0 }, { x: 0, duration: .45, ease: 'none', keyframes: { x: [0, -10, 9, -6, 4, 0] } });
     }
     api.sound('bad');
-    api.say(`${t('Not the {bin}.', { bin: b.label })} ${it.why || t('Think: where does {item} really belong?', { item: it.label })}`, 'hint');
+    api.say(`${t('Not the {bin}.', { bin: b.label })} ${(!cfg.hard && it.why) || t('Think: where does {item} really belong?', { item: it.label })}`, 'hint');
   }
 
   function showCombo() {
