@@ -75,4 +75,5 @@ export default {
   'You helped your group finish on time. In your next viva, tell me more about the tools you used.': 'तुम्हारी मदद से समूह ने समय पर काम पूरा किया। अगले वाइवा में अपने औज़ारों के बारे में और बताना।',
   'Great improvement in your second try. Keep adding photos to your portfolio.': 'दूसरी कोशिश में बहुत सुधार हुआ। अपने पोर्टफोलियो में फ़ोटो जोड़ते रहो।',
   'Good questions during the visit! Think about where this skill could be used at home.': 'भ्रमण के दौरान बहुत अच्छे प्रश्न पूछे! सोचो कि यह कौशल घर पर कहाँ काम आ सकता है।',
+  'Sample photo': 'नमूना फ़ोटो',
 };

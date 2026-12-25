@@ -3,7 +3,7 @@
 import { COURSES, GRADES, FORMS, WEIGHTS, VIVA_RUBRIC, OBSERVATION_RUBRIC, RUBRIC_LEVELS, LEARNING_OUTCOMES, projectById, projectsOfGrade } from '../../data/courses.js';
 import { db, studentsOf, user, progress, projectsFor } from '../store.js';
 import { projectScore, band } from '../scoring.js';
-import { DEMO_PEOPLE } from '../demo-data.js';
+import { DEMO_PEOPLE, DEMO_SHOTS, demoShot } from '../demo-data.js';
 import { $$, esc, icon, art, bar, PART_COLOR } from '../ui.js';
 import { loadLessons, lessonsFor, lessonOf, launchLab, LAB_KIND } from './activity.js';
 import { quizAnalysis, quizBars, rubricAnalysis, rubricBars } from './shared.js';
@@ -71,6 +71,7 @@ function curriculum(ctx) {
   };
 }
 
+const shotAct = p => p.activities.find(a => a.n === DEMO_SHOTS[p.id]);
 function projectPage(ctx, p) {
   state.grade = p.grade;
   const loaded = !!lessonsFor(p.id);
@@ -81,6 +82,7 @@ function projectPage(ctx, p) {
     <div class="proj-grid"><ol class="act-list">${p.activities.map(a => { const L = loaded ? lessonOf(p.id, a.n) : null, k = L?.lab ? LAB_KIND[L.lab.type] : null; return `<li class="demo-act f-${p.form}"><span class="act-n">${a.n}</span><span class="act-t"><b>${esc(a.title)}</b><small>${esc(a.task)}</small>${k ? `<small class="muted">${k[1]} ${t('Virtual lab: {title}', { title: esc(L.lab.title) })}</small>` : ''}</span>
         <span class="btn-row"><a class="btn btn-sm btn-ghost" href="#/student/p/${p.id}/a/${a.n}">${icon('book')} ${t('Open lesson')}</a>${k ? `<button class="btn btn-sm btn-brand" data-lab="${a.n}">${icon('play')} ${t('Play the lab')}</button>` : ''}</span></li>`; }).join('')}</ol>
       <aside class="proj-side">
+        <figure class="card demo-shot"><img src="${demoShot(p.id)}" alt="${esc(shotAct(p).title)}" width="960" height="540"><figcaption><small class="muted">${t('Sample photo')} · ${t('Activity {n}', { n: DEMO_SHOTS[p.id] })}</small><b>${esc(shotAct(p).title)}</b></figcaption></figure>
         <section class="card"><h3 class="h-card">${icon('quiz')} ${t('Assessment')}</h3><p class="muted small">${t('{n} quiz questions and {v} viva prompts.', { n: p.quiz.length, v: p.viva.length })}</p><div class="btn-row"><a class="btn btn-sm btn-brand" href="#/student/p/${p.id}/quiz">${t('Take the quiz')}</a><button class="btn btn-sm btn-ghost" id="to-assess">${t('See the rubrics')}</button></div></section>
         <section class="card"><h3 class="h-card">${icon('star')} ${t('By the end you can')}</h3><ul>${p.goals.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>
         <section class="card"><h3 class="h-card">${icon('users')} ${t('Jobs that use these skills')}</h3><div class="chips">${p.careers.map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div></section>

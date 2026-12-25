@@ -64,7 +64,8 @@ export function timeAgo(t) {
   const d = Math.round(s / 86400);
   return d === 1 ? tr('yesterday') : d < 30 ? tr('{n} days ago', { n: d }) : fmtDate(t);
 }
-export const daysUntil = iso => Math.ceil((new Date(`${iso}T09:00:00`) - Date.now()) / 86400000);
+// Whole calendar days, so it says "Today" all day long on the date itself.
+export const daysUntil = iso => Math.round((new Date(`${iso}T00:00:00`) - new Date().setHours(0, 0, 0, 0)) / 86400000);
 
 // Toast: springs up from the bottom, holds, then slides away. A new message replaces the old one.
 let toastTimer;

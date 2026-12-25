@@ -268,6 +268,10 @@ login never sees real schools' data; labs and quizzes can be played, but nothing
 the server refuses every change from it, including its password. Several people can use it at
 once. To use another password, set `DEMO_PASSWORD` in `.env` on the server.
 
+The demo's photos of student work (`assets/demo/`, one per project) were made with an image
+generator. They show objects only, no people, and appear only in the sample school and on the
+demo's Curriculum & labs pages, where they are labelled "Sample photo".
+
 **Certificates.** A student earns one for each project when every activity is done and all five
 parts are marked, and one for the year when all projects are complete. They appear by
 themselves on the student's Certificates page, the parent's Scores page and the student's page

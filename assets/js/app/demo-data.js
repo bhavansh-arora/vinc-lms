@@ -26,6 +26,10 @@ const CLASSES = [
   { id: 'dm_8b', name: '8 B', grade: 8, teacher: 'dm_t2', picks: ['g8p2', 'g8p3', 'g8p6'], pace: [1, .9, .3] },
 ];
 const PER_CLASS = 10;
+// One sample photo per project (assets/demo/<project>.webp) and the activity it shows. They were made
+// with an image generator, not taken by students, and are used only in this sample school.
+export const DEMO_SHOTS = { g6p1: 5, g6p2: 5, g6p3: 4, g6p4: 2, g6p5: 5, g6p6: 8, g7p1: 4, g7p2: 6, g7p3: 3, g7p4: 4, g7p5: 6, g7p6: 4, g8p1: 3, g8p2: 6, g8p3: 4, g8p4: 3, g8p5: 1, g8p6: 6 };
+export const demoShot = pid => `assets/demo/${pid}.webp`;
 // The students the demo opens: their names, and work that shows each stage of the year.
 const STARS = { 6: ['Anaya', 'अनाया', 'Sharma', 'शर्मा'], 7: ['Reyansh', 'रेयांश', 'Iyer', 'अय्यर'], 8: ['Aarav', 'आरव', 'Sharma', 'शर्मा'] };
 
@@ -109,11 +113,18 @@ export function buildDemo() {
         }
         const last = at(done - 1);
         for (let j = 0; j < Math.min(done, star ? 5 : 1 + Math.floor(r() * 4)); j++) pr.portfolio.push({ id: `pf_${id}_${pi}_${j}`, kind: 'photo', art: p.art, title: p.activities[j].title, text: pick(NOTES), at: at(j), act: p.activities[j].n });
+        // The first student of each class has the project's photo, so no class shows the same one twice.
+        const shot = i === 1 && DEMO_SHOTS[pid] <= done ? DEMO_SHOTS[pid] : 0;
+        if (shot) {
+          let it = pr.portfolio.find(x => x.act === shot);
+          if (!it) pr.portfolio.push(it = { id: `pf_${id}_${pi}_p`, kind: 'photo', title: p.activities[shot - 1].title, text: NOTES[(shot + pi) % NOTES.length], at: at(shot - 1), act: shot });
+          delete it.art; it.img = demoShot(pid);
+        }
         // Mela pages: finished projects are live, one of the opened students' pages waits to be checked.
         if (done === total && !away) {
           const acts = p.activities, best = acts[acts.length - 1].title, at0 = now - 3 * DAY;
-          pr.mela = { made: t('Our group finished all {n} activities of this project. The part I am proudest of is “{best}”. Come and see it on our table!', { n: total, best }), learnt: NOTES[(i + pi) % NOTES.length], ask: t('What went wrong the first time, and how did you fix it?'), photos: pr.portfolio.slice(-4).map(x => x.id), ready: true, at: at0 };
-          if (!(pi === 1 && star)) pr.melaPage = { on: true, code: `demo.${id}.${pid}`, at: now - 2 * DAY, by: teacher, ver: at0, made: pr.mela.made, learnt: pr.mela.learnt, ask: pr.mela.ask, photos: pr.mela.photos.map(x => pr.portfolio.find(y => y.id === x)).map(x => ({ id: x.id, art: x.art, title: x.title, text: x.text })) };
+          pr.mela = { made: t('Our group finished all {n} activities of this project. The part I am proudest of is “{best}”. Come and see it on our table!', { n: total, best }), learnt: NOTES[(i + pi) % NOTES.length], ask: t('What went wrong the first time, and how did you fix it?'), photos: [...pr.portfolio.filter(x => x.img), ...pr.portfolio.filter(x => !x.img).slice(-3)].map(x => x.id), ready: true, at: at0 };
+          if (!(pi === 1 && star)) pr.melaPage = { on: true, code: `demo.${id}.${pid}`, at: now - 2 * DAY, by: teacher, ver: at0, made: pr.mela.made, learnt: pr.mela.learnt, ask: pr.mela.ask, photos: pr.mela.photos.map(x => pr.portfolio.find(y => y.id === x)).map(x => ({ id: x.id, ...(x.img ? { img: x.img } : { art: x.art }), title: x.title, text: x.text })) };
           stalls[`${c.id}|${pid}`] = `demo.${c.id}.${pid}`;
         }
         if (done < total) { if (star) pr.feedback.push({ at: last - DAY, by: teacher, text: PRAISE[2] }); progress[id][pid] = pr; return; }
