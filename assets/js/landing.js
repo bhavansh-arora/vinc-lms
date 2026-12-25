@@ -2,6 +2,9 @@
 import { langButton, t, isHi } from './i18n.js';
 import { COURSES, GRADES, FORMS, WEIGHTS, LEARNING_OUTCOMES, projectById, projectsOfGrade } from './data/courses.js';
 import { art, icon } from './art.js';
+import { medal } from './app/medals.js';
+import { AVATAR_BG, avatarSvg, parseAvatar } from './app/avatars.js';
+import { qrSvg } from './app/qr.js';
 
 // The language button (top right) names the other language.
 { const b = document.getElementById('lang-btn'); if (b) b.outerHTML = langButton().replace('class="lang-btn ', 'id="lang-btn" class="lang-btn '); }
@@ -642,6 +645,45 @@ $('#brand-form').addEventListener('submit', e => {
 });
 renderBrand();
 
+/* ---------- Inside the studio ----------
+   The portal's own drawings, a real lesson, one of Vinci's recordings and a working QR code. The drawings and
+   the lesson are large, so they load when the section is near. */
+$$('[data-medal]').forEach(el => { const n = +el.dataset.n || 0; el.innerHTML = medal({ key: el.dataset.medal, got: !n, n, of: +el.dataset.of || 1 }); });
+$$('[data-av]').forEach(el => { const a = parseAvatar(el.dataset.av); el.style.background = AVATAR_BG[a.c]; el.innerHTML = avatarSvg(a.k); });
+$('#ins-qr').innerHTML = qrSvg(new URL('mela.html#demo.dm_6a_1.g6p1', location.origin + location.pathname).href, t('QR code of a sample Mela page'));
+async function fillInside() {
+  const [{ sprite }, L, { STEP_PICS }] = await Promise.all([import('./app/lab/sprites.js'), import(`./data/lessons/${isHi() ? 'hi/' : ''}g6p1.js`), import('./data/lessons/pics.js')]);
+  $$('[data-spr]').forEach(el => { el.innerHTML = sprite(el.dataset.spr); });
+  const les = L.LESSONS[5], pics = STEP_PICS.g6p1[5].split(' ');
+  let i = 0;
+  const show = moved => {
+    const s = les.steps[i];
+    $('#ins-n').textContent = t('Step {n} of {total}', { n: i + 1, total: les.steps.length });
+    $('#ins-t').textContent = s.t; $('#ins-d').textContent = s.d;
+    $('#ins-pic').innerHTML = sprite(pics[i]);
+    if (moved) animate($('#ins-pic').firstElementChild, [{ scale: .7, opacity: 0, offset: 0 }], { duration: DUR[3], easing: EASE.spring });
+  };
+  $('#ins-next').addEventListener('click', () => { i = (i + 1) % les.steps.length; show(true); });
+  show(false);
+}
+// Vinci's welcome to the first Grade 6 lab, as recorded for the portal (scripts/voice-lines.mjs lists the files).
+const VINCI = isHi() ? ['hi/1jms1hs0kisyft', 'तुम रमेश जी के खेत पर आए हो। अच्छे और विनम्र प्रश्न पूछो और जानो कि वे अपनी सब्ज़ियाँ कैसे उगाते हैं।']
+  : ['en/0sn21h80tf7cp5', 'You are visiting Ramesh ji’s farm. Ask good, polite questions to learn how he grows his vegetables.'];
+$('#ins-say').textContent = VINCI[1];
+{
+  const b = $('#ins-hear'); let au;
+  const mark = on => { b.setAttribute('aria-pressed', on); b.textContent = on ? t('Stop') : t('Hear Vinci'); };
+  b.addEventListener('click', () => {
+    if (au && !au.paused) { au.pause(); return; }
+    au ||= Object.assign(new Audio(`assets/voice/${VINCI[0]}.mp3`), { onpause: () => mark(false), onended: () => mark(false) });
+    au.currentTime = 0; mark(true); au.play().catch(() => mark(false));
+  });
+}
+if ('IntersectionObserver' in window) {
+  const near = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { near.disconnect(); fillInside().catch(console.error); } }, { rootMargin: '900px 0px' });
+  near.observe($('#inside'));
+} else fillInside().catch(console.error);
+
 /* ---------- Learning outcomes ---------- */
 const GOALS = [
   { title: t('Skills and knowledge of work'), note: t('Tools, steps, care of equipment, safety'), los: [1, 2, 3, 4, 5, 6] },
@@ -756,7 +798,7 @@ function reveal(el, hook) {
 renderProjects(false);
 [
   'section:not(.hero) .section-head', '.two-col > :not(.timeline)', '.timeline li', '.planner-picks', '.dash-tabs', '.dash-panels',
-  '.lo-col', '.lo-detail', '#roadmap .label', '#roadmap h2', '.road-card', '.faq-wrap > div:first-child', '.faq details',
+  '.ins-c', '.lo-col', '.lo-detail', '#roadmap .label', '#roadmap h2', '.road-card', '.faq-wrap > div:first-child', '.faq details',
 ].forEach(sel => $$(sel).forEach(el => reveal(el)));
 // The planner timeline wipes in from the left; the donut sweeps round.
 reveal($('.planner-out'), delay => animate(tl, [{ clipPath: 'inset(0 100% 0 0 round 14px)' }, { clipPath: 'inset(0 0 0 0 round 14px)' }], { duration: 1100, delay: delay + 200, easing: EASE.inOut, fill: 'backwards' }));

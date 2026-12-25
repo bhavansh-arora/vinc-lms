@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VINC Lab · Kaushal Bodh LMS</title>
-<meta name="description" data-i18n-attr="content" content="VINC Lab turns NCERT's Kaushal Bodh activity books into a ready-to-run skill programme for CBSE schools: guided projects, quizzes, teacher rubrics, portfolios, and dashboards for students, parents, teachers and schools. Grades 6, 7 and 8 are live.">
+<meta name="description" data-i18n-attr="content" content="VINC Lab turns NCERT's Kaushal Bodh activity books into a ready-to-run skill programme for CBSE schools: step-by-step lessons, 144 virtual labs, quizzes, teacher rubrics, certificates and Kaushal Mela pages, in English and Hindi. Grades 6, 7 and 8 are live.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F7F0E3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1B130D" media="(prefers-color-scheme: dark)">
@@ -30,6 +30,7 @@
     <button class="menu-btn" data-i18n-text id="menu-btn" aria-expanded="false" aria-controls="nav"><i aria-hidden="true"></i>Menu</button>
     <nav class="nav" id="nav" data-i18n-attr="aria-label" aria-label="Main">
       <a href="#course" data-i18n>Courses</a>
+      <a href="#inside" data-i18n>Features</a>
       <a href="#plan" data-i18n>Plan the year</a>
       <a href="#assess" data-i18n>Assessment</a>
       <a href="#dashboards" data-i18n>Dashboards</a>
@@ -53,7 +54,7 @@
       <div class="hero-copy">
         <p class="label" data-i18n>Kaushal Bodh LMS · CBSE Grades 6–8</p>
         <h1 id="hero-title"><span class="w">Kaushal</span> <span class="w">Bodh,</span> <span class="w">brought</span> <span class="w">to</span> <em class="w">life<svg class="scribble" viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 16 C 42 5, 78 21, 118 10 S 176 6, 197 14"/></svg></em></h1>
-        <p class="lead" data-i18n>VINC Lab turns NCERT's Kaushal Bodh activity books into a ready-to-run skill programme: guided projects, quizzes, teacher rubrics and digital portfolios, with a dashboard for every student, parent, teacher and school.</p>
+        <p class="lead" data-i18n>VINC Lab turns NCERT's Kaushal Bodh activity books into a ready-to-run skill programme: step-by-step lessons, virtual labs, quizzes, teacher rubrics and portfolios, in English and Hindi, with a dashboard for every student, parent, teacher and school.</p>
         <p class="live-chip" data-i18n><span class="dot" aria-hidden="true"></span><b>Grades 6, 7 and 8 are live</b> · 18 projects</p>
         <div class="hero-ctas">
           <a class="btn btn-primary magnetic" href="#course" data-i18n-text>Explore the courses <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
@@ -170,8 +171,67 @@
     </div>
   </section>
 
+  <!-- Inside the studio: what students actually use, built from the portal's own drawings (landing.js fills them in) -->
+  <section id="inside" aria-labelledby="inside-title">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="label" data-i18n>Inside the studio</p>
+          <h2 id="inside-title" data-i18n>A place students want to come back to</h2>
+          <p class="lead-sm" data-i18n>Lessons to follow, labs to play, badges to earn and a page to show at the Kaushal Mela. All of it works in English and Hindi.</p>
+        </div>
+      </div>
+      <div class="ins">
+        <article class="ins-c w3">
+          <div class="ins-art ins-step">
+            <div class="ins-pic" id="ins-pic"></div>
+            <div class="ins-steptxt"><small id="ins-n"></small><b id="ins-t"></b><p id="ins-d"></p><button type="button" class="btn btn-ghost btn-sm" id="ins-next" data-i18n>Next step</button></div>
+          </div>
+          <h3 data-i18n>Lessons, one step at a time</h3>
+          <p data-i18n>Every lesson opens with what to get ready and how to stay safe, then shows each step with a picture. A button reads the step aloud on devices that have a voice for the language.</p>
+        </article>
+        <article class="ins-c w3">
+          <div class="ins-art ins-lab">
+            <span class="ins-vinci" data-spr="mascot"></span>
+            <div><p class="ins-say" id="ins-say"></p><button type="button" class="btn btn-ghost btn-sm" id="ins-hear" aria-pressed="false" data-i18n>Hear Vinci</button></div>
+          </div>
+          <h3 data-i18n>144 virtual labs, with a guide who talks</h3>
+          <p data-i18n>Each activity has a short game to practise in: build a compost bin, test a catapult, wire a circuit, train an AI model. Vinci explains the mission in English or Hindi.</p>
+        </article>
+        <article class="ins-c w2">
+          <div class="ins-art ins-row"><span data-medal="life"></span><span data-medal="maker"></span><span data-medal="lab"></span><span data-medal="mela" data-n="2" data-of="3"></span></div>
+          <h3 data-i18n>Badges worth earning</h3>
+          <p data-i18n>Ten medals, from First step to Mela ready. Each one shows how close the student is.</p>
+        </article>
+        <article class="ins-c w2">
+          <div class="ins-art ins-row"><span class="ins-av" data-av="tiger.1"></span><span class="ins-av" data-av="peacock.0"></span><span class="ins-av" data-av="owl.5"></span><span class="ins-av" data-av="robot.3"></span></div>
+          <h3 data-i18n>A character of their own</h3>
+          <p data-i18n>Students pick one of 12 characters to show in place of their initials.</p>
+        </article>
+        <article class="ins-c w2">
+          <div class="ins-art ins-row"><span class="ins-job" data-spr="farmer"></span><span class="ins-job" data-spr="mechanic"></span><span class="ins-job" data-spr="nurse"></span></div>
+          <h3 data-i18n>People who do this work</h3>
+          <p data-i18n>Two real jobs for every project: what they do, what the student did that they do too, and how people start.</p>
+        </article>
+        <article class="ins-c w4 ins-mela">
+          <div>
+            <h3 data-i18n>A Kaushal Mela page for every project</h3>
+            <p data-i18n>Visitors scan a QR code at the stall and see what the student made, with no login. A teacher or the school approves each page first, and parents can keep it private at any time.</p>
+            <a class="btn btn-ghost btn-sm" id="ins-page" href="mela.html#demo.dm_6a_1.g6p1" target="_blank" rel="noopener" data-i18n>Open a sample page</a>
+          </div>
+          <figure class="ins-qr"><div id="ins-qr"></div><figcaption data-i18n>Scan me: a page from our sample school</figcaption></figure>
+        </article>
+        <article class="ins-c w2">
+          <div class="ins-art ins-cert" aria-hidden="true"><div><small data-i18n>Certificate of Completion</small><b data-i18n>Aarav Sharma</b><i></i><span data-medal="first"></span></div></div>
+          <h3 data-i18n>Certificates to print</h3>
+          <p data-i18n>One for each completed project and one for the full year.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
   <!-- Year planner -->
-  <section id="plan" aria-labelledby="plan-title">
+  <section id="plan" class="band-alt" aria-labelledby="plan-title">
     <div class="wrap">
       <div class="section-head">
         <div>
@@ -253,10 +313,10 @@
           <div class="dash-copy">
             <h3 data-i18n>A project studio for every student</h3>
             <ul class="ticks">
-              <li data-i18n>Step-by-step activities with the textbook page for each</li>
+              <li data-i18n>Lessons one step at a time, with pictures and a virtual lab for every activity</li>
               <li data-i18n>Quick reflections and photo uploads build the portfolio</li>
-              <li data-i18n>Quizzes with instant feedback, badges and a progress ring</li>
-              <li data-i18n>A countdown to the Kaushal Mela</li>
+              <li data-i18n>Quizzes with instant feedback, badges and certificates</li>
+              <li data-i18n>The year as a journey, ending at the Kaushal Mela</li>
             </ul>
             <a class="btn btn-primary" href="app.html#/signup/student" data-i18n>Create a student account</a>
           </div>
@@ -266,7 +326,7 @@
               <div class="m-ring" style="--ring-p:64"><span>64%</span></div>
               <div class="m-list" data-i18n><p><i class="ok"></i>Make vermicompost</p><p><i class="ok"></i>Use levers to make toys</p><p><i class="cur"></i>Use a propeller to make toys</p><p><i></i>Wheel and axle toys</p></div>
             </div>
-            <div class="m-badges"><span>🌱</span><span>⚙️</span><span>⭐</span><span class="dim">🏆</span></div>
+            <div class="m-badges"><span data-medal="life"></span><span data-medal="maker"></span><span data-medal="whiz"></span><span data-medal="mela" data-n="1" data-of="3"></span></div>
           </div>
         </div>
         <div class="dash-panel" role="tabpanel" id="p-parent" aria-labelledby="t-parent" hidden>
@@ -276,6 +336,7 @@
               <li data-i18n>What their child built this week, with photos</li>
               <li data-i18n>Scores for each of the five assessment parts</li>
               <li data-i18n>Teacher feedback and things to try at home</li>
+              <li data-i18n>The final say on whether a Mela page is public</li>
             </ul>
             <a class="btn btn-primary" href="app.html#/signup/parent" data-i18n>Create a parent account</a>
           </div>
@@ -293,6 +354,7 @@
               <li data-i18n>What to teach next, with the textbook page</li>
               <li data-i18n>A session-by-session lesson plan to tick off</li>
               <li data-i18n>Quiz questions the class struggles with, and who needs a nudge</li>
+              <li data-i18n>Student photos and reflections beside the marking rubrics</li>
             </ul>
             <a class="btn btn-primary" href="app.html#/signup/teacher" data-i18n>Create a teacher account</a>
           </div>
@@ -309,6 +371,7 @@
               <li data-i18n>Choose projects per section and see a progress heatmap</li>
               <li data-i18n>Mark vivas and observations with one-tap rubrics</li>
               <li data-i18n>Export marks for internal assessment</li>
+              <li data-i18n>Print certificates, and QR cards for the Kaushal Mela</li>
               <li data-i18n>Your school's name, colours and badge on every screen</li>
             </ul>
             <a class="btn btn-primary" href="app.html#/signup/school" data-i18n>Register your school</a>
@@ -346,7 +409,7 @@
           <div class="bp-head"><span class="bp-badge" id="bp-badge">GP</span><div><b id="bp-studio">Greenwood Skills Studio</b><small id="bp-school">Greenwood Public School</small></div></div>
           <div class="bp-hello" data-i18n>Good morning, Aarav 👋</div>
           <div class="bp-card" data-i18n><div class="bp-ring"><span>64%</span></div><div><b>Maker Skills</b><small>Next: Use a propeller to make toys</small></div></div>
-          <div class="bp-grid" data-i18n><span>Activities<b>11/18</b></span><span>Quiz best<b>9/10</b></span><span>Portfolio<b>6</b></span><span>Mela in<b>142 d</b></span></div>
+          <ol class="bp-jr"><li class="done"><i></i><span data-i18n>School Kitchen Garden</span></li><li class="now"><i></i><span data-i18n>Maker Skills</span></li><li><i></i><span data-i18n>Cooking without Fire</span></li><li class="mela"><i></i><span data-i18n>Kaushal Mela</span></li></ol>
           <div class="bp-btn" data-i18n>Continue project</div>
           <small class="bp-foot" data-i18n>Powered by VINC Lab</small>
         </div>
@@ -435,10 +498,12 @@
         <details><summary data-i18n>How is the assessment split?</summary><p data-i18n>Following CBSE Circular Skill-81/2025: written test 10%, oral presentation or viva 30%, activity book 30%, portfolio 10% and teacher observation 20%. VINC Lab adds these up for every project and for the year.</p></details>
         <details><summary data-i18n>Do teachers need special training?</summary><p data-i18n>No. Kaushal Bodh is taught by your existing teachers. VINC Lab gives them the plan for each class, the viva questions to ask and one-tap rubrics. VINC also runs optional teacher workshops.</p></details>
         <details><summary data-i18n>Can we use our own name and colours?</summary><p data-i18n>Yes. Each school gets its own studio name, colour and badge. Students and parents see your brand; "Powered by VINC Lab" sits quietly in the footer.</p></details>
-        <details><summary data-i18n>What do parents see?</summary><p data-i18n>Their child's projects, photos from the portfolio, scores for each part of the assessment, teacher feedback and ideas to try at home.</p></details>
-        <details><summary data-i18n>Which grades are covered?</summary><p data-i18n>Grades 6, 7 and 8: all 18 Kaushal Bodh projects, from the School Kitchen Garden and Scratch games in Grade 6, to the AI Assistant in Grade 7 and Arduino Home Automation in Grade 8. Each comes with activities, a quiz, viva prompts and rubrics.</p></details>
-        <details><summary data-i18n>What does a teacher get?</summary><p data-i18n>A portal with only their own sections, organised grade by grade: what to teach next and on which page, a session-by-session lesson plan, which quiz questions the class finds hard, how the class is doing on the work values, who needs a nudge, and one-tap marking.</p></details>
-        <details><summary data-i18n>Where is the data stored in this preview?</summary><p data-i18n>This preview runs entirely in your browser: the accounts you create and everything you enter stay on this device. Pilot schools get a hosted version with secure logins.</p></details>
+        <details><summary data-i18n>What do parents see?</summary><p data-i18n>Their child's projects and newest photos, scores for each part of the assessment, certificates, teacher feedback and ideas to try at home. They also decide whether their child's Kaushal Mela pages can be public.</p></details>
+        <details><summary data-i18n>Which grades are covered?</summary><p data-i18n>Grades 6, 7 and 8: all 18 Kaushal Bodh projects, from the School Kitchen Garden and Scratch games in Grade 6, to the AI Assistant in Grade 7 and Arduino Home Automation in Grade 8. Each comes with illustrated lessons, virtual labs, a quiz, viva prompts and rubrics.</p></details>
+        <details><summary data-i18n>What does a teacher get?</summary><p data-i18n>A portal with only their own sections, organised grade by grade: what to teach next and on which page, a session-by-session lesson plan, which quiz questions the class finds hard, how the class is doing on the work values, who needs a nudge, and one-tap marking beside the photos of each student's work.</p></details>
+        <details><summary data-i18n>Who can see a student's Kaushal Mela page?</summary><p data-i18n>Nobody outside the school until a teacher or the school approves it. After that, anyone with the QR code or link sees only the first name, grade, school and the approved words and photos; the page listing a whole stall also names the section. Parents can keep a page private at any time, and pages close 30 days after the Mela.</p></details>
+        <details><summary data-i18n>Can we use it in Hindi?</summary><p data-i18n>Yes. The button at the top of every page switches between English and Hindi, including the lessons, quizzes, virtual labs and Vinci's voice.</p></details>
+        <details><summary data-i18n>Where is our data stored?</summary><p data-i18n>On VINC Lab's own server, not on your device, so the same account works on any phone or computer. Each person signs in with their own ID and password and sees only what their role allows. The data is backed up every 3 hours.</p></details>
       </div>
     </div>
   </section>

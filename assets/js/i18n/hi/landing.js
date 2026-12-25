@@ -4,8 +4,7 @@ export const patterns = [];
 export default {
   // <head>, header and navigation
   'VINC Lab · Kaushal Bodh LMS': 'VINC Lab · कौशल बोध LMS',
-  "VINC Lab turns NCERT's Kaushal Bodh activity books into a ready-to-run skill programme for CBSE schools: guided projects, quizzes, teacher rubrics, portfolios, and dashboards for students, parents, teachers and schools. Grades 6, 7 and 8 are live.":
-    'VINC Lab, NCERT की कौशल बोध गतिविधि पुस्तिकाओं को CBSE स्कूलों के लिए एक तैयार कौशल कार्यक्रम में बदल देता है: चरण-दर-चरण प्रोजेक्ट, क्विज़, शिक्षकों के लिए रूब्रिक, पोर्टफोलियो, और विद्यार्थियों, अभिभावकों, शिक्षकों व स्कूलों के लिए डैशबोर्ड। कक्षा 6, 7 और 8 उपलब्ध हैं।',
+  "VINC Lab turns NCERT's Kaushal Bodh activity books into a ready-to-run skill programme for CBSE schools: step-by-step lessons, 144 virtual labs, quizzes, teacher rubrics, certificates and Kaushal Mela pages, in English and Hindi. Grades 6, 7 and 8 are live.": "VINC Lab, NCERT की कौशल बोध गतिविधि पुस्तिकाओं को CBSE स्कूलों के लिए एक तैयार कौशल कार्यक्रम में बदल देता है: एक-एक चरण वाले पाठ, 144 वर्चुअल लैब, क्विज़, शिक्षकों के रूब्रिक, प्रमाणपत्र और कौशल मेला पेज, हिंदी और अंग्रेज़ी में। कक्षा 6, 7 और 8 उपलब्ध हैं।",
   'Skip to content': 'मुख्य सामग्री पर जाएँ',
   'VINC Lab home': 'VINC Lab मुख पृष्ठ',
   'Menu': 'मेनू',
@@ -22,8 +21,7 @@ export default {
   // Hero
   'Kaushal Bodh LMS · CBSE Grades 6–8': 'कौशल बोध LMS · CBSE कक्षा 6–8',
   'Kaushal Bodh, brought to life': 'कौशल बोध, अब हुआ जीवंत',
-  "VINC Lab turns NCERT's Kaushal Bodh activity books into a ready-to-run skill programme: guided projects, quizzes, teacher rubrics and digital portfolios, with a dashboard for every student, parent, teacher and school.":
-    'VINC Lab, NCERT की कौशल बोध गतिविधि पुस्तिकाओं को एक तैयार कौशल कार्यक्रम में बदल देता है: चरण-दर-चरण प्रोजेक्ट, क्विज़, शिक्षकों के लिए रूब्रिक और डिजिटल पोर्टफोलियो, साथ में हर विद्यार्थी, अभिभावक, शिक्षक और स्कूल के लिए एक डैशबोर्ड।',
+  "VINC Lab turns NCERT's Kaushal Bodh activity books into a ready-to-run skill programme: step-by-step lessons, virtual labs, quizzes, teacher rubrics and portfolios, in English and Hindi, with a dashboard for every student, parent, teacher and school.": "VINC Lab, NCERT की कौशल बोध गतिविधि पुस्तिकाओं को एक तैयार कौशल कार्यक्रम में बदल देता है: एक-एक चरण वाले पाठ, वर्चुअल लैब, क्विज़, शिक्षकों के रूब्रिक और पोर्टफोलियो, हिंदी और अंग्रेज़ी में, और हर विद्यार्थी, अभिभावक, शिक्षक और स्कूल के लिए एक डैशबोर्ड।",
   '<span class="dot" aria-hidden="true"></span><b>Grades 6, 7 and 8 are live</b> · 18 projects': '<span class="dot" aria-hidden="true"></span><b>कक्षा 6, 7 और 8 उपलब्ध</b> · 18 प्रोजेक्ट',
   'Explore the courses': 'कोर्स देखें',
   'Log in or sign up': 'लॉग इन करें या खाता बनाएँ',
@@ -163,10 +161,10 @@ export default {
   'Teachers': 'शिक्षक',
   'Schools': 'स्कूल',
   'A project studio for every student': 'हर विद्यार्थी के लिए एक प्रोजेक्ट स्टूडियो',
-  'Step-by-step activities with the textbook page for each': 'चरण-दर-चरण गतिविधियाँ, हर एक के साथ पाठ्यपुस्तक का पृष्ठ',
+  "Lessons one step at a time, with pictures and a virtual lab for every activity": "चित्रों के साथ एक-एक चरण वाले पाठ, और हर गतिविधि की एक वर्चुअल लैब",
   'Quick reflections and photo uploads build the portfolio': 'छोटे-छोटे विचार और फ़ोटो अपलोड से पोर्टफोलियो बनता है',
-  'Quizzes with instant feedback, badges and a progress ring': 'तुरंत प्रतिक्रिया वाले क्विज़, बैज और प्रगति का घेरा',
-  'A countdown to the Kaushal Mela': 'कौशल मेले की उलटी गिनती',
+  "Quizzes with instant feedback, badges and certificates": "तुरंत प्रतिक्रिया वाले क्विज़, बैज और प्रमाणपत्र",
+  "The year as a journey, ending at the Kaushal Mela": "पूरा साल एक सफ़र की तरह, जो कौशल मेले पर पूरा होता है",
   'Create a student account': 'विद्यार्थी खाता बनाएँ',
   '<i></i><b>Hi Aarav</b><span>Grade 6 · A</span>': '<i></i><b>नमस्ते आरव</b><span>कक्षा 6 · A</span>',
   '<p><i class="ok"></i>Make vermicompost</p><p><i class="ok"></i>Use levers to make toys</p><p><i class="cur"></i>Use a propeller to make toys</p><p><i></i>Wheel and axle toys</p>':
@@ -215,9 +213,7 @@ export default {
   '{name} Skill Studio': '{name} स्किल्स स्टूडियो',
   'Good morning, Aarav 👋': 'सुप्रभात, आरव 👋',
   '<div class="bp-ring"><span>64%</span></div><div><b>Maker Skills</b><small>Next: Use a propeller to make toys</small></div>':
-    '<div class="bp-ring"><span>64%</span></div><div><b>मेकर कौशल</b><small>आगे: प्रोपेलर से खिलौने बनाना</small></div>',
-  '<span>Activities<b>11/18</b></span><span>Quiz best<b>9/10</b></span><span>Portfolio<b>6</b></span><span>Mela in<b>142 d</b></span>':
-    '<span>गतिविधियाँ<b>11/18</b></span><span>क्विज़ में सबसे अच्छा<b>9/10</b></span><span>पोर्टफोलियो<b>6</b></span><span>मेले तक<b>142 दिन</b></span>',
+    '<div class="bp-ring"><span>64%</span></div><div><b>बनाने का कौशल</b><small>आगे: प्रोपेलर से खिलौने बनाना</small></div>',
   'Continue project': 'प्रोजेक्ट जारी रखो',
   'Powered by VINC Lab': 'VINC Lab द्वारा संचालित',
 
@@ -272,17 +268,13 @@ export default {
   'Yes. Each school gets its own studio name, colour and badge. Students and parents see your brand; "Powered by VINC Lab" sits quietly in the footer.':
     'हाँ। हर स्कूल को अपने स्टूडियो का नाम, रंग और बैज मिलता है। विद्यार्थी और अभिभावक आपका ब्रांड देखते हैं; "VINC Lab द्वारा संचालित" बस नीचे छोटे अक्षरों में लिखा रहता है।',
   'What do parents see?': 'अभिभावकों को क्या दिखता है?',
-  "Their child's projects, photos from the portfolio, scores for each part of the assessment, teacher feedback and ideas to try at home.":
-    'अपने बच्चे के प्रोजेक्ट, पोर्टफोलियो की फ़ोटो, मूल्यांकन के हर हिस्से के अंक, शिक्षक की प्रतिक्रिया और घर पर करके देखने के सुझाव।',
+  "Their child's projects and newest photos, scores for each part of the assessment, certificates, teacher feedback and ideas to try at home. They also decide whether their child's Kaushal Mela pages can be public.": "अपने बच्चे के प्रोजेक्ट और नई फ़ोटो, मूल्यांकन के हर हिस्से के अंक, प्रमाणपत्र, शिक्षक की प्रतिक्रिया और घर पर करके देखने के सुझाव। बच्चे के कौशल मेला पेज सबको दिखें या नहीं, यह भी वही तय करते हैं।",
   'Which grades are covered?': 'कौन-सी कक्षाएँ शामिल हैं?',
-  'Grades 6, 7 and 8: all 18 Kaushal Bodh projects, from the School Kitchen Garden and Scratch games in Grade 6, to the AI Assistant in Grade 7 and Arduino Home Automation in Grade 8. Each comes with activities, a quiz, viva prompts and rubrics.':
-    'कक्षा 6, 7 और 8: कौशल बोध के सभी 18 प्रोजेक्ट, कक्षा 6 के स्कूल किचन गार्डन और Scratch गेम से लेकर कक्षा 7 के AI सहायक और कक्षा 8 के Arduino होम ऑटोमेशन तक। हर प्रोजेक्ट के साथ गतिविधियाँ, एक क्विज़, वाइवा के प्रश्न और रूब्रिक हैं।',
+  "Grades 6, 7 and 8: all 18 Kaushal Bodh projects, from the School Kitchen Garden and Scratch games in Grade 6, to the AI Assistant in Grade 7 and Arduino Home Automation in Grade 8. Each comes with illustrated lessons, virtual labs, a quiz, viva prompts and rubrics.": "कक्षा 6, 7 और 8: कौशल बोध के सभी 18 प्रोजेक्ट, कक्षा 6 के स्कूल किचन गार्डन और Scratch गेम से लेकर कक्षा 7 के AI सहायक और कक्षा 8 के Arduino होम ऑटोमेशन तक। हर प्रोजेक्ट के साथ चित्रों वाले पाठ, वर्चुअल लैब, एक क्विज़, वाइवा के प्रश्न और रूब्रिक हैं।",
   'What does a teacher get?': 'शिक्षक को क्या मिलता है?',
-  'A portal with only their own sections, organised grade by grade: what to teach next and on which page, a session-by-session lesson plan, which quiz questions the class finds hard, how the class is doing on the work values, who needs a nudge, and one-tap marking.':
-    'एक पोर्टल, जिसमें सिर्फ़ उनके अपने सेक्शन हैं, कक्षा के अनुसार: आगे क्या और किस पृष्ठ से पढ़ाना है, हर पीरियड की पाठ योजना, क्विज़ के कौन-से प्रश्न कक्षा को कठिन लगते हैं, कार्य-मूल्यों में कक्षा कैसा कर रही है, किसे थोड़ी मदद चाहिए, और एक टैप में अंक देना।',
-  'Where is the data stored in this preview?': 'इस प्रीव्यू में डेटा कहाँ रखा जाता है?',
-  'This preview runs entirely in your browser: the accounts you create and everything you enter stay on this device. Pilot schools get a hosted version with secure logins.':
-    'यह प्रीव्यू पूरी तरह आपके ब्राउज़र में चलता है: आप जो खाते बनाते हैं और जो कुछ भी भरते हैं, वह इसी डिवाइस पर रहता है। पायलट स्कूलों को सुरक्षित लॉग इन वाला ऑनलाइन संस्करण मिलता है।',
+  "A portal with only their own sections, organised grade by grade: what to teach next and on which page, a session-by-session lesson plan, which quiz questions the class finds hard, how the class is doing on the work values, who needs a nudge, and one-tap marking beside the photos of each student's work.": "एक पोर्टल, जिसमें सिर्फ़ उनके अपने सेक्शन हैं, कक्षा के अनुसार: आगे क्या और किस पृष्ठ से पढ़ाना है, हर पीरियड की पाठ योजना, क्विज़ के कौन-से प्रश्न कक्षा को कठिन लगते हैं, कार्य-मूल्यों में कक्षा कैसा कर रही है, किसे थोड़ी मदद चाहिए, और विद्यार्थी के काम की फ़ोटो के साथ ही एक टैप में अंक देना।",
+  "Where is our data stored?": "हमारा डेटा कहाँ रखा जाता है?",
+  "On VINC Lab's own server, not on your device, so the same account works on any phone or computer. Each person signs in with their own ID and password and sees only what their role allows. The data is backed up every 3 hours.": "आपके डिवाइस पर नहीं, VINC Lab के अपने सर्वर पर, इसलिए वही खाता किसी भी फ़ोन या कंप्यूटर पर चलता है। हर व्यक्ति अपनी ID और पासवर्ड से लॉग इन करता है और सिर्फ़ वही देखता है जिसकी उसकी भूमिका में अनुमति है। हर 3 घंटे में डेटा का बैकअप लिया जाता है।",
 
   // Contact
   'Pilot with us': 'हमारे साथ पायलट करें',
@@ -314,4 +306,36 @@ export default {
   'Footer': 'फ़ुटर',
   'Kaushal Bodh is a textbook series published by NCERT. VINC Lab is independent and is not affiliated with or endorsed by NCERT or CBSE. Project titles and page numbers refer to the 2026–27 Kaushal Bodh Grade 6, 7 and 8 editions.':
     'कौशल बोध, NCERT द्वारा प्रकाशित पाठ्यपुस्तकों की एक शृंखला है। VINC Lab स्वतंत्र है; यह न तो NCERT या CBSE से संबद्ध है, न ही उनके द्वारा समर्थित। प्रोजेक्ट के नाम और पृष्ठ संख्याएँ कौशल बोध कक्षा 6, 7 और 8 के 2026–27 संस्करणों के अनुसार हैं।',
+
+  // Inside the studio, and later additions
+  "Inside the studio": "स्टूडियो के अंदर",
+  "A place students want to come back to": "ऐसी जगह जहाँ विद्यार्थी बार-बार आना चाहें",
+  "Lessons to follow, labs to play, badges to earn and a page to show at the Kaushal Mela. All of it works in English and Hindi.": "सीखने के लिए पाठ, खेलने के लिए लैब, जीतने के लिए बैज और कौशल मेले में दिखाने के लिए एक पेज। सब कुछ हिंदी और अंग्रेज़ी में चलता है।",
+  "Every lesson opens with what to get ready and how to stay safe, then shows each step with a picture. A button reads the step aloud on devices that have a voice for the language.": "हर पाठ पहले बताता है कि क्या तैयार रखना है और सुरक्षित कैसे रहना है, फिर हर चरण चित्र के साथ दिखाता है। जिन डिवाइस में उस भाषा की आवाज़ है, उन पर एक बटन चरण पढ़कर भी सुनाता है।",
+  "Lessons, one step at a time": "एक-एक चरण वाले पाठ",
+  "Features": "ख़ास बातें",
+  "Hear Vinci": "विंची को सुनें",
+  "Stop": "रोकें",
+  "144 virtual labs, with a guide who talks": "144 वर्चुअल लैब, और बोलने वाला एक साथी",
+  "Each activity has a short game to practise in: build a compost bin, test a catapult, wire a circuit, train an AI model. Vinci explains the mission in English or Hindi.": "हर गतिविधि के अभ्यास के लिए एक छोटा खेल है: खाद का डिब्बा बनाना, गुलेल परखना, सर्किट जोड़ना, AI मॉडल को सिखाना। विंची हिंदी या अंग्रेज़ी में मिशन समझाता है।",
+  "Badges worth earning": "जीतने लायक बैज",
+  "Ten medals, from First step to Mela ready. Each one shows how close the student is.": "दस पदक, \"पहला कदम\" से \"मेले के लिए तैयार\" तक। हर पदक दिखाता है कि विद्यार्थी उसके कितना क़रीब है।",
+  "A character of their own": "हर विद्यार्थी का अपना पात्र",
+  "Students pick one of 12 characters to show in place of their initials.": "विद्यार्थी नाम के अक्षरों की जगह दिखाने के लिए 12 में से एक पात्र चुनते हैं।",
+  "Two real jobs for every project: what they do, what the student did that they do too, and how people start.": "हर प्रोजेक्ट से जुड़े दो असली पेशे: वे क्या करते हैं, उनका कौन-सा काम विद्यार्थी ने भी किया, और शुरुआत कैसे होती है।",
+  "A Kaushal Mela page for every project": "हर प्रोजेक्ट का एक कौशल मेला पेज",
+  "Visitors scan a QR code at the stall and see what the student made, with no login. A teacher or the school approves each page first, and parents can keep it private at any time.": "मेहमान स्टॉल पर QR कोड स्कैन करके बिना लॉग इन के देखते हैं कि विद्यार्थी ने क्या बनाया। हर पेज को पहले शिक्षक या स्कूल मंज़ूरी देते हैं, और अभिभावक उसे कभी भी निजी रख सकते हैं।",
+  "Open a sample page": "नमूना पेज खोलें",
+  "Scan me: a page from our sample school": "स्कैन करें: हमारे नमूना स्कूल का एक पेज",
+  "QR code of a sample Mela page": "नमूना मेला पेज का QR कोड",
+  "Certificates to print": "प्रिंट करने लायक प्रमाणपत्र",
+  "Aarav Sharma": "आरव शर्मा",
+  "One for each completed project and one for the full year.": "हर पूरे प्रोजेक्ट का एक, और पूरे साल का एक।",
+  "The final say on whether a Mela page is public": "मेला पेज सबको दिखे या नहीं, इसका आख़िरी फ़ैसला",
+  "Student photos and reflections beside the marking rubrics": "अंक देने के रूब्रिक के साथ ही विद्यार्थी की फ़ोटो और विचार",
+  "Print certificates, and QR cards for the Kaushal Mela": "प्रमाणपत्र और कौशल मेले के QR कार्ड प्रिंट करें",
+  "Who can see a student's Kaushal Mela page?": "विद्यार्थी का कौशल मेला पेज कौन देख सकता है?",
+  "Nobody outside the school until a teacher or the school approves it. After that, anyone with the QR code or link sees only the first name, grade, school and the approved words and photos; the page listing a whole stall also names the section. Parents can keep a page private at any time, and pages close 30 days after the Mela.": "जब तक शिक्षक या स्कूल मंज़ूरी न दें, स्कूल के बाहर कोई नहीं। उसके बाद QR कोड या लिंक वाला कोई भी व्यक्ति सिर्फ़ पहला नाम, कक्षा, स्कूल और मंज़ूर किए गए शब्द व फ़ोटो देखता है; पूरे स्टॉल वाले पेज पर सेक्शन भी लिखा होता है। अभिभावक कभी भी पेज को निजी रख सकते हैं, और मेले के 30 दिन बाद पेज बंद हो जाते हैं।",
+  "Can we use it in Hindi?": "क्या इसे हिंदी में इस्तेमाल कर सकते हैं?",
+  "Yes. The button at the top of every page switches between English and Hindi, including the lessons, quizzes, virtual labs and Vinci's voice.": "हाँ। हर पेज के ऊपर दिया बटन भाषा को हिंदी या अंग्रेज़ी में बदल देता है, पाठ, क्विज़, वर्चुअल लैब और विंची की आवाज़ के साथ।",
 };

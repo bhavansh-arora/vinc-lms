@@ -314,7 +314,7 @@ assets/js/art.js      Animated project illustrations and icons
 assets/js/landing.js  Landing page behaviour
 assets/js/app/        main.js (router, shell, page transitions), auth.js (log in and sign up),
                       store.js (data, logins), sha256.js, scoring.js, ui.js, badges.js (what earns a
-                      badge, the medals), avatars.js (student characters), mela.js, mela-page.js and
+                      badge), medals.js (the drawings), avatars.js (student characters), mela.js, mela-page.js and
                       qr.js (Mela pages), photos.js
 mela.html             The public Mela page a QR code opens
 assets/js/data/people.js   The jobs in "People who do this work", in English and Hindi
