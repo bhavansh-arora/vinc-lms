@@ -606,6 +606,10 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--b
 .auth-head { margin-bottom: 2px; }
 .auth-h { font-size: 1.65rem; margin: 0 0 .2em; }
 .auth-head p { margin: 0; }
+.auth-school { display: flex; gap: 14px; align-items: flex-start; }
+.auth-school .badge { flex: none; margin-top: 2px; }
+.auth-school > div { min-width: 0; }
+.auth-school .auth-h { font-size: 1.45rem; line-height: 1.2; overflow-wrap: anywhere; }
 .field { display: grid; gap: 6px; min-width: 0; border: 0; padding: 0; margin: 0; }
 .label-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .field label, .field legend { display: block; font-weight: 700; font-size: var(--t-small); padding: 0; }

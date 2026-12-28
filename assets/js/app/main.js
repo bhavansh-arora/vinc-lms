@@ -1,7 +1,7 @@
 // VINC Lab LMS: hash router, app shell and page transitions.
 import { avatarHtml } from './avatars.js';
 import { t, langButton } from '../i18n.js';
-import { boot, session, user, school, canPersist, onSync, pull, takeRecovered, isRemote, refresh, loadPublic, logOut, backToAdmin, isDemo, resetDemo, demoMessage } from './store.js';
+import { boot, session, user, school, canPersist, onSync, pull, takeRecovered, isRemote, refresh, loadPublic, logOut, backToAdmin, isDemo, resetDemo, demoMessage, homeSchool } from './store.js';
 import { $, $$, esc, icon, toast, countUp, REDUCED } from './ui.js';
 import { renderAuth } from './auth.js';
 import * as Student from './views/student.js';
@@ -156,6 +156,7 @@ function renderShell(me, rest) {
 
   if (key !== shellKey || !old) { buildShell(me, sch, nav, s, rest); shellKey = key; }
   document.title = `${page.title} · ${sch ? sch.studio : 'VINC Lab'}`;
+  if (sch && !isDemo() && !s?.by) homeSchool.set(sch); // for the login page, next time
   if (sch) document.documentElement.style.setProperty('--brand', sch.color); else document.documentElement.style.removeProperty('--brand');
 
   const title = $('#top-title');

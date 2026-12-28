@@ -1,6 +1,6 @@
 // Log in and create-account screens. Everyone logs in with a User ID and password; anyone can
 // sign up as a student, parent, teacher or school. The VINC Lab admin is not listed here.
-import { db, school, user, session, logIn, register, makeLogin, checkLogin, normLogin, lookupFamily, studioName, initials, isRemote } from './store.js';
+import { db, school, user, session, logIn, register, makeLogin, checkLogin, normLogin, lookupFamily, studioName, initials, isRemote, homeSchool } from './store.js';
 import { $, $$, esc, icon, art, confetti, bindCopy, modal, REDUCED } from './ui.js';
 import { t, langButton } from '../i18n.js';
 
@@ -205,9 +205,16 @@ function paint(dir, first = false) {
 }
 
 /* ---------- Log in ---------- */
+// Welcomes people back by the name of the school that last used this browser.
+const welcome = sch => (sch ? `
+    <div class="auth-head auth-school" style="--brand:${esc(sch.color)}">
+      <span class="badge" aria-hidden="true">${esc(sch.initials)}</span>
+      <div><h1 class="auth-h">${t('Welcome back, {school}', { school: `<span dir="auto">${esc(sch.name)}</span>` })}</h1>
+      <p class="muted">${t('Log in with your User ID and password.')} <button type="button" class="linkish sm" id="not-school">${t('Not your school?')}</button></p></div>
+    </div>` : `
+    <div class="auth-head"><h1 class="auth-h">${t('Welcome back')}</h1><p class="muted">${t('Log in with your User ID and password.')}</p></div>`);
 const loginHtml = () => `
-  <form id="login-f" class="auth-form" novalidate>
-    <div class="auth-head"><h1 class="auth-h">${t('Welcome back')}</h1><p class="muted">${t('Log in with your User ID and password.')}</p></div>
+  <form id="login-f" class="auth-form" novalidate>${welcome(homeSchool.get())}
     ${field({ name: 'uid', label: t('User ID'), ic: 'user', auto: 'username', ph: t('e.g. aarav.sharma'), attrs: 'autocapitalize="none" autocorrect="off" spellcheck="false"' })}
     ${pwField({ name: 'pw', label: t('Password'), auto: 'current-password', extra: `<button type="button" class="linkish sm" id="forgot">${t('Forgot password?')}</button>` })}
     <p class="form-err" id="login-err" role="alert"></p>
@@ -220,6 +227,11 @@ function bindLogin(pane) {
   bindFields(f);
   $('[data-goto]', pane).addEventListener('click', () => setTab('signup'));
   $('#forgot', pane).addEventListener('click', forgot);
+  $('#not-school', pane)?.addEventListener('click', () => { // swap only the heading, so typed text stays
+    homeSchool.clear();
+    $('.auth-head', pane).outerHTML = welcome(null);
+    $('#f-uid', pane).focus();
+  });
   f.addEventListener('submit', async e => {
     e.preventDefault();
     const err = $('#login-err', f);

@@ -549,6 +549,25 @@ export const session = {
   clear() { ss.set(SESSION, 'null'); ls.del(SESSION); },
 };
 
+/* ---------------- This browser's school ----------------
+   The login page welcomes people back by their school's name. Each browser keeps its own: the
+   school of whoever last used it, never the person. Admin and demo logins do not change it. */
+const HOME_SCHOOL = 'vinclab-school';
+export const homeSchool = {
+  get() {
+    try {
+      const v = JSON.parse(ls.get(HOME_SCHOOL) || 'null');
+      if (!v || typeof v.name !== 'string' || !v.name.trim()) return null;
+      return { name: v.name.trim().slice(0, 120), initials: String(v.initials || '').slice(0, 3) || initials(v.name), color: /^#[0-9a-f]{6}$/i.test(v.color) ? v.color : '#1F6F66' };
+    } catch { return null; }
+  },
+  set(sch) {
+    const v = JSON.stringify({ name: sch.name, initials: sch.initials, color: sch.color });
+    if (ls.get(HOME_SCHOOL) !== v) ls.set(HOME_SCHOOL, v);
+  },
+  clear() { ls.del(HOME_SCHOOL); },
+};
+
 /* ---------------- Logins ----------------
    Every account has a User ID (like "aarav.sharma") and a password. Passwords are stored as a
    salted SHA-256 hash. This is a browser-only preview: a live version must check passwords on a server. */

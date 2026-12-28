@@ -90,6 +90,8 @@ Light and dark mode follow the device setting automatically.
     student's page. Teachers can reset student and parent passwords but cannot
     add or delete anyone. "Forgot password?" on the login screen explains who to
     ask.
+- The login page welcomes people back by their school's name. Each browser remembers the school that
+  last used it (never the person); "Not your school?" clears it. Admin and demo logins do not change it.
 - A paused school's users cannot log in.
 
 ### Motion

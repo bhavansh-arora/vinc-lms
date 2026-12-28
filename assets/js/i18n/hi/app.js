@@ -97,6 +97,8 @@ export default {
   '← Back to VINC Lab': '← VINC Lab पर लौटें',
   'Preview: accounts and data are saved in this browser only.': 'प्रीव्यू: खाते और डेटा केवल इसी ब्राउज़र में सहेजे जाते हैं।',
   'Welcome back': 'फिर से स्वागत है',
+  'Welcome back, {school}': 'फिर से स्वागत है, {school}',
+  'Not your school?': 'यह आपका स्कूल नहीं है?',
   'Log in with your User ID and password.': 'अपनी यूज़र आईडी और पासवर्ड से लॉग इन करें।',
   'User ID': 'यूज़र आईडी',
   'e.g. aarav.sharma': 'जैसे aarav.sharma',
