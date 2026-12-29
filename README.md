@@ -271,13 +271,14 @@ login and sign-up screens, but works in the background: log in on the normal
 login screen with User ID `admin` and password `Qwerty@21`, then change the
 password on the profile page. Admin accounts cannot be created through sign-up.
 
-**Sales demo.** Log in with User ID `sales` and password `Sales@Vinc` to show the whole
+**Sales demo.** Log in with User ID `sales` to show the whole
 portal without separate logins. Tabs across the top open a sample school as the School,
 Teacher, Student (Grade 6, 7 or 8) and Parent, plus Curriculum & labs, Assessments and
 Certificates. The sample school is made in the browser (`assets/js/app/demo-data.js`), so this
 login never sees real schools' data; labs and quizzes can be played, but nothing is saved and
 the server refuses every change from it, including its password. Several people can use it at
-once. To use another password, set `DEMO_PASSWORD` in `.env` on the server.
+once. The VINC Lab admin sets its password under Settings → Sales demo login, which also logs out
+everyone who was using it. The password is not written here because this repository is public.
 
 The demo's photos of student work (`assets/demo/`, one per project) were made with an image
 generator. They show objects only, no people, and appear only in the sample school and on the

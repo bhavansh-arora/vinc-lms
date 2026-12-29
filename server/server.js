@@ -18,7 +18,7 @@ const BACKUP_DIR = resolve(process.env.BACKUP_DIR || join(ROOT, 'backups'));
 const VERSION = '1';
 
 const db = await openDb(process.env.DATABASE_URL);
-const logic = createLogic(db, { adminPassword: process.env.ADMIN_PASSWORD || 'Qwerty@21', demoPassword: process.env.DEMO_PASSWORD || 'Sales@Vinc' });
+const logic = createLogic(db, { adminPassword: process.env.ADMIN_PASSWORD || 'Qwerty@21', demoPassword: process.env.DEMO_PASSWORD });
 await logic.ensureAdmin();
 await logic.ensureDemo();
 await logic.migrate();
@@ -179,6 +179,12 @@ async function api(req, res, path, url) {
     if (actor.u.role !== 'admin' || actor.by) return err(res, 403, 'Only the admin can do this.');
     const made = await logic.manageSchoolIds(actor.u, await body());
     return send(res, 200, { made, data: logic.snapshot(actor) });
+  }
+  if (path === '/api/admin/demo-password' && method === 'POST') {
+    if (!needAuth()) return;
+    if (actor.u.role !== 'admin' || actor.by) return err(res, 403, 'Only the admin can do this.');
+    await logic.setDemoPassword(actor.u, (await body()).password);
+    return send(res, 200, { data: logic.snapshot(actor) });
   }
   if (path === '/api/admin/reset' && method === 'POST') {
     if (!needAuth()) return;

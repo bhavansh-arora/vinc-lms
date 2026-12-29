@@ -67,8 +67,11 @@ export async function checkPassword(u, pw) {
 // The sales demo login. It opens a sample school that lives only in the browser
 // (assets/js/app/demo-data.js): it never receives real schools' data and cannot save anything.
 const DEMO_ID = 'u_sales', DEMO_LOGIN = 'sales';
+// Its first password, as a hash because the code is public. The admin can change it in Settings.
+const DEMO_PW = { _salt: 'f2a5322b0d65f2cb932f3e4ed41e1b1a',
+  _hash: 'fe8841979215d8060e8a4ea3eaef3fa10fb781749da0a5c50222dd1dff0a48f5ec01d1017d22eae78f76df0c0a5299bc74a8ed02b845ca24c12d79db2caf065b' };
 
-export function createLogic(db, { adminPassword = 'Qwerty@21', demoPassword = 'Sales@Vinc' } = {}) {
+export function createLogic(db, { adminPassword = 'Qwerty@21', demoPassword = '' } = {}) {
   const { mem } = db;
   const users = () => [...mem.users.values()];
   const school = id => mem.schools.get(id) || null;
@@ -131,14 +134,28 @@ export function createLogic(db, { adminPassword = 'Qwerty@21', demoPassword = 'S
     await db.commit();
   }
 
-  // The shared demo login always exists, with the password from the settings.
+  // The shared demo login always exists. Its password is the one the admin chose in Settings (meta
+  // "demoPw"); until then it is DEMO_PASSWORD from the settings file, or the built-in one.
+  const saveDemo = async pw => {
+    db.saveUser({ id: DEMO_ID, role: 'demo', name: 'Sales', title: 'VINC Lab demo', login: DEMO_LOGIN, createdAt: user(DEMO_ID)?.createdAt || Date.now(), ...pw });
+    db.session.delUser(DEMO_ID); // whoever used the old password has to log in again
+    await db.commit();
+  };
   async function ensureDemo() {
     const other = users().find(u => u.id !== DEMO_ID && u.login === DEMO_LOGIN);
     if (other) { console.error(`The sales demo login was not set up: the User ID "${DEMO_LOGIN}" belongs to ${other.name}. Change that User ID and restart.`); return; }
     const cur = user(DEMO_ID);
-    if (cur && await checkPassword(cur, demoPassword)) return;
-    db.saveUser({ id: DEMO_ID, role: 'demo', name: 'Sales', title: 'VINC Lab demo', login: DEMO_LOGIN, createdAt: cur?.createdAt || Date.now(), ...(await hashPassword(demoPassword)) });
-    await db.commit();
+    if (cur && (db.meta.get('demoPw') || (demoPassword ? await checkPassword(cur, demoPassword) : cur._hash === DEMO_PW._hash))) return;
+    await saveDemo(demoPassword ? await hashPassword(demoPassword) : DEMO_PW);
+  }
+  async function setDemoPassword(me, next) {
+    if (me.role !== 'admin') fail('', 'Only the VINC Lab admin can do this.', 403);
+    if (typeof next !== 'string' || next.length < 8) fail('pw', 'Use at least 8 characters.');
+    if (next.length > 64) fail('pw', 'Use at most 64 characters.');
+    if (!user(DEMO_ID)) fail('pw', `The User ID "${DEMO_LOGIN}" belongs to another account. Change that User ID and restart the server.`);
+    db.meta.set('demoPw', 'admin');
+    db.addLog({ who: me.name, what: 'changed the password of the sales demo login', schoolId: null });
+    await saveDemo(await hashPassword(next));
   }
 
   /* ----- Sessions ----- */
@@ -800,7 +817,9 @@ export function createLogic(db, { adminPassword = 'Qwerty@21', demoPassword = 'S
   }
 
   async function resetAll() {
+    const demo = db.meta.get('demoPw') && user(DEMO_ID); // the sales password the admin chose is kept
     db.wipe();
+    if (demo) db.saveUser(demo);
     db.meta.set('schoolIds', '[]');
     db.meta.set('melaStalls', '{}');
     db.meta.set('createdAt', Date.now());
@@ -809,5 +828,5 @@ export function createLogic(db, { adminPassword = 'Qwerty@21', demoPassword = 'S
     return user('u_admin');
   }
 
-  return { ensureAdmin, ensureDemo, migrate, movePhotos, prunePhotos, photoFor, melaAction, melaPublic, melaPhoto, startSession, actorFrom, snapshot, applyChanges, signUp, publicSchools, familyLookup, loginTaken, login, changeOwnPassword, linkChild, manageSchoolIds, resetAll, user, manages, ROLES };
+  return { ensureAdmin, ensureDemo, migrate, movePhotos, prunePhotos, photoFor, melaAction, melaPublic, melaPhoto, startSession, actorFrom, snapshot, applyChanges, signUp, publicSchools, familyLookup, loginTaken, login, changeOwnPassword, setDemoPassword, linkChild, manageSchoolIds, resetAll, user, manages, ROLES };
 }

@@ -1,6 +1,6 @@
 // VINC Lab admin: network overview, schools, course content and settings.
 import { COURSES, GRADES, FORMS, WEIGHTS, projectById } from '../../data/courses.js';
-import { db, save, reset, studentsOf, projectsFor, lastActive, addSchool, log, gradeOf, teachersOf, viewAs, isRemote, schoolIdList, createSchoolIds, deleteSchoolId, noteSchoolId } from '../store.js';
+import { db, save, reset, studentsOf, projectsFor, lastActive, addSchool, log, gradeOf, teachersOf, viewAs, isRemote, schoolIdList, createSchoolIds, deleteSchoolId, noteSchoolId, setDemoPassword } from '../store.js';
 import { showCredsSaved } from './shared.js';
 import { t, tx, isHi } from '../../i18n.js';
 import { accountsPage, deleteSchoolModal, filterAccounts } from './accounts.js';
@@ -256,12 +256,30 @@ function settings(ctx) {
         <p>${isRemote() ? t('All data is kept on the VINC Lab server, in its Postgres database, with a backup every 3 hours.') : t('This preview keeps all data in this browser ({kb} KB used).', { kb: (size / 1024).toFixed(0) })}${D.createdAt ? ` ${t('Started {date}.', { date: fmtDate(D.createdAt, { day: 'numeric', month: 'short', year: 'numeric' }) })}` : ''}</p>
         <div class="btn-row"><button class="btn btn-ghost" id="export">${icon('download')} ${t('Export data (JSON)')}</button><button class="btn btn-ghost danger" id="reset">${t('Delete all data')}</button></div>
       </section>
+      <section class="card"><h2 class="h-card">${icon('key')} ${t('Sales demo login')}</h2>
+        <p>${t('The sales team shows the portal with the User ID <b class="mono">sales</b>. It opens a sample school and cannot change anything, not even its own password.')}</p>
+        <form id="demo-pw" class="sid-form" novalidate>
+          <label class="grow">${t('New password')}<input name="pw" type="text" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${t('At least 8 characters')}" aria-describedby="demo-pw-err"></label>
+          <button class="btn btn-brand" type="submit">${t('Change password')}</button>
+        </form>
+        <p class="form-err" id="demo-pw-err" role="alert"></p>
+        <p class="muted small">${isRemote() ? t('The old password stops working at once, and everyone using the sales login has to log in again.') : t('The old password stops working at once.')}</p>
+      </section>
       <section class="card"><h2 class="h-card">${icon('shield')} ${isRemote() ? t('Security') : t('Going live')}</h2>
         ${isRemote() ? `<ul><li>${t('Passwords are checked on the server and stored only as scrypt hashes')}</li><li>${t('Each person receives only the data their role allows')}</li><li>${t('Logins are rate-limited against guessing')}</li></ul><p class="muted small">${t('Next ideas: parent sign-in by phone OTP, CBSE-ready mark sheets.')}</p>`
           : `<ul><li>${t('Server-side logins (this preview checks passwords in the browser)')}</li><li>${t('Parent sign-in by phone OTP')}</li><li>${t('Photo storage for portfolios')}</li><li>${t('CBSE-ready mark sheets per section')}</li></ul><p class="muted small">${t('The data shapes used here (schools, users, progress, log) map one-to-one onto the hosted version.')}</p>`}
       </section>
     </div>`,
     mount(el) {
+      $('#demo-pw', el).addEventListener('submit', async e => {
+        e.preventDefault();
+        const f = e.target, btn = $('button', f), err = $('#demo-pw-err', el), pw = f.pw.value.trim();
+        err.textContent = '';
+        if (pw.length < 8) { err.textContent = t('Use at least 8 characters.'); f.pw.focus(); return; }
+        btn.disabled = true;
+        try { await setDemoPassword(pw); f.reset(); toast(t('The sales password is now {pw}', { pw }), 'ok', 8000); } catch (x) { err.textContent = x.message; }
+        btn.disabled = false;
+      });
       $('#export', el).addEventListener('click', () => download('vinclab-data.json', JSON.stringify(D, null, 1), 'application/json'));
       $('#reset', el).addEventListener('click', async () => {
         if (!confirm(t('Delete all data? Every school, teacher, student and parent account, and all their work, will be removed. Only the admin login stays.'))) return;

@@ -111,6 +111,7 @@ function merge3(mine, theirs, base) {
   const seen = new Set((mine.log || []).map(l => `${l.at}|${l.who}|${l.what}`));
   for (const l of theirs.log || []) if (!seen.has(`${l.at}|${l.who}|${l.what}`)) mine.log.push(l);
   mine.log.sort((a, b) => b.at - a.at); mine.log.length = Math.min(mine.log.length, 250);
+  const dp = pick(mine.demoPw, theirs.demoPw, base?.demoPw); if (dp) mine.demoPw = dp;
   mine.gone = [...new Set([...(mine.gone || []), ...(theirs.gone || [])])].slice(-3000);
 }
 
@@ -122,8 +123,9 @@ function merge3(mine, theirs, base) {
    main.js calls when the visitor moves to another tab of the demo. */
 export const DEMO_ID = 'u_sales';
 const DEMO_LOGIN = 'sales';
-// Without a server (static hosting) the password is checked here, as for the admin.
-const DEMO_HASH = 'ebf5dc87a0ecdfeeaefa3fbfe51047a00f9e1078a82cf0f21d8ec3b851bf0838';
+// Without a server (static hosting) the password is checked here, as for the admin. The admin can
+// change it in Settings; that one is kept in the data as demoPw.
+const DEMO_HASH = '2f202fbe5f627a16c5abaa06ecb040f834dbbcc1c977036a65402a8e8a8abd9c';
 const localDemoUser = () => ({ id: DEMO_ID, role: 'demo', name: 'Sales', title: 'VINC Lab demo', login: DEMO_LOGIN, createdAt: Date.now() });
 let DEMO = null; // the sample data as first made
 export const isDemo = () => !!DEMO;
@@ -337,7 +339,7 @@ export async function loadPublic() {
 
 /* ---------- Account actions that work in both modes ---------- */
 export async function logIn(id, pw) {
-  if (!REMOTE && normLogin(id) === DEMO_LOGIN && sha256(`vinclab-demo|${pw}`) === DEMO_HASH) {
+  if (!REMOTE && normLogin(id) === DEMO_LOGIN && (db().demoPw ? checkPassword({ pw: db().demoPw }, pw) : sha256(`vinclab-demo|${pw}`) === DEMO_HASH)) {
     const me = localDemoUser();
     session.set({ userId: me.id, at: Date.now() });
     await enterDemo(me);
@@ -404,6 +406,16 @@ export async function linkChildByCode(me, code) {
   await syncNow();
   reconcile(j.data, clone(syncBase));
   return user(j.child.id) || j.child;
+}
+
+// The admin sets the password of the shared sales demo login, which cannot change it itself.
+export async function setDemoPassword(pw) {
+  if (pw.length < 8) fail('pw', 'Use at least 8 characters.');
+  if (REMOTE) { await syncNow(); const j = await http('admin/demo-password', { method: 'POST', body: { password: pw } }); reconcile(j.data, clone(syncBase)); return; }
+  const x = {}; setPassword(x, pw);
+  db().demoPw = x.pw;
+  log(user('u_admin')?.name || 'Admin', 'changed the password of the sales demo login', null);
+  save();
 }
 
 /* ---------- School IDs (VINC Lab admin) ----------
@@ -527,7 +539,9 @@ export async function reset() {
     adopt(j.data);
     return DB;
   }
+  const { demoPw } = db();
   ls.del(KEY); session.clear(); ls.del(LEGACY); DB = null; baseRaw = null; load();
+  if (demoPw) { DB.demoPw = demoPw; save(); }
   session.set({ userId: 'u_admin', at: Date.now() });
   return DB;
 }

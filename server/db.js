@@ -137,6 +137,7 @@ export async function openDb(url, { log = console } = {}) {
       get: hash => mem.sessions.get(hash) || null,
       touch(hash) { const s = mem.sessions.get(hash); if (!s) return; s.last_seen = now(); q('UPDATE sessions SET last_seen = $1 WHERE token_hash = $2', [s.last_seen, hash]); },
       del(hash) { mem.sessions.delete(hash); q('DELETE FROM sessions WHERE token_hash = $1', [hash]); },
+      delUser(id) { for (const [h, s] of mem.sessions) if (s.user_id === id) mem.sessions.delete(h); q('DELETE FROM sessions WHERE user_id = $1', [id]); },
       prune(maxAgeMs) { const cut = now() - maxAgeMs; for (const [h, s] of mem.sessions) if (s.last_seen < cut) mem.sessions.delete(h); q('DELETE FROM sessions WHERE last_seen < $1', [cut]); },
     },
     meta: {

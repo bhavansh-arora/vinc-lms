@@ -5,6 +5,7 @@
 // Activity-feed lines written by views/{shared,teacher,school,accounts,admin}.js with log(...).
 // Shown after the person's name, e.g. "<b>Meena Iyer</b> आरव को … पर अंक दिए".
 export const patterns = [
+  [/^changed the password of the sales demo login$/, 'ने सेल्स डेमो लॉगिन का पासवर्ड बदला'],
   [/^made a new teacher joining code$/, 'ने शिक्षकों के जुड़ने का नया कोड बनाया'],
   [/^made a new student joining code$/, 'ने विद्यार्थियों के जुड़ने का नया कोड बनाया'],
   [/^marked (.+) on (.+)$/, 'ने $1 को $2 में अंक दिए'],
@@ -497,6 +498,14 @@ export default {
   'The data shapes used here (schools, users, progress, log) map one-to-one onto the hosted version.': 'यहाँ डेटा जिस रूप में है (विद्यालय, यूज़र, प्रगति, लॉग), वह होस्ट किए गए संस्करण से हूबहू मेल खाता है।',
   'Delete all data? Every school, teacher, student and parent account, and all their work, will be removed. Only the admin login stays.': 'सारा डेटा हटाएँ? हर विद्यालय, शिक्षक, विद्यार्थी और अभिभावक का खाता और उनका सारा कार्य हट जाएगा। सिर्फ़ एडमिन का लॉग इन बचेगा।',
   'All data deleted. The admin password is back to its default.': 'सारा डेटा हटा दिया गया। एडमिन का पासवर्ड फिर से पहले वाला हो गया है।',
+
+  /* ---------------- sales demo login ---------------- */
+  'Sales demo login': 'सेल्स डेमो लॉगिन',
+  'The sales team shows the portal with the User ID <b class="mono">sales</b>. It opens a sample school and cannot change anything, not even its own password.': 'सेल्स टीम यूज़र आईडी <b class="mono">sales</b> से पोर्टल दिखाती है। इससे एक नमूना विद्यालय खुलता है और कुछ भी बदला नहीं जा सकता, इसका अपना पासवर्ड भी नहीं।',
+  'The old password stops working at once, and everyone using the sales login has to log in again.': 'पुराना पासवर्ड तुरंत काम करना बंद कर देता है, और सेल्स लॉगिन इस्तेमाल कर रहे सभी लोगों को फिर से लॉग इन करना होगा।',
+  'The old password stops working at once.': 'पुराना पासवर्ड तुरंत काम करना बंद कर देता है।',
+  'The sales password is now {pw}': 'सेल्स का पासवर्ड अब {pw} है',
+  'Use at most 64 characters.': 'ज़्यादा से ज़्यादा 64 अक्षर इस्तेमाल करें।',
 
   /* ---------------- challenge level of the labs ---------------- */
   'Challenge levels won: {n}': 'जीते हुए चुनौती लेवल: {n}',
